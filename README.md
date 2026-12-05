@@ -42,7 +42,7 @@ Atendimento digital para mulheres vítimas de violência digital: vazamento de i
 | Provas | Tesseract.js (OCR) e pdf-lib, no navegador |
 | Orquestração de IA | n8n self-hosted |
 | Modelo | Google Gemini (plano pago, sem uso dos dados para treino) |
-| Acessibilidade | VLibras, Web Speech API, axe-core |
+| Acessibilidade | VLibras (só telas sem dados do caso), Whisper no aparelho (voz), axe-core |
 | Infra | 1 VM com Docker Compose + Caddy (HTTPS) |
 
 Os detalhes, alternativas e riscos de cada escolha estão em [TECNOLOGIAS.md](TECNOLOGIAS.md).

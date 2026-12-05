@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teste de voz no aparelho (pesquisa Escudo)</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 1rem; max-width: 40rem; }
+  pre { background: #f3f3f3; padding: .75rem; white-space: pre-wrap; word-break: break-word; }
+  button { font: inherit; padding: .6rem 1rem; margin: .25rem 0; }
+</style>
+</head>
+<body>
+<h1>Teste de voz no aparelho</h1>
+<p>Abra esta página no <strong>Chrome do celular</strong> que será usado na demo e copie o resultado abaixo para <code>docs/pesquisa/voz.md</code>. Não grava nem envia nada: tudo roda na página.</p>
+
+<h2>1. O que o navegador oferece</h2>
+<pre id="caps">carregando…</pre>
+
+<h2>2. Vozes em português (texto para fala)</h2>
+<pre id="voices">carregando…</pre>
+<button id="falar" type="button">Falar uma frase de teste com a voz pt-BR</button>
+<pre id="falaResultado"></pre>
+
+<h2>3. Reconhecimento de voz do Chrome (envia áudio ao servidor)</h2>
+<p>Só para confirmar que funciona em português. <strong>Use apenas frases de teste, nunca dados reais.</strong> Ao tocar, o áudio vai para o serviço de voz do navegador.</p>
+<button id="ouvir" type="button">Ouvir (pt-BR)</button>
+<pre id="ouvirResultado"></pre>
+
+<script>
+(function () {
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var caps = [];
+  caps.push('Navegador: ' + navigator.userAgent);
+  caps.push('SpeechRecognition: ' + (SR ? 'sim' : 'NÃO'));
+  caps.push('processLocally (reconhecer no aparelho): ' +
+    (SR && 'processLocally' in SR.prototype ? 'sim' : 'NÃO'));
+  caps.push('SpeechRecognition.available (static): ' +
+    (SR && typeof SR.available === 'function' ? 'sim' : 'NÃO'));
+  caps.push('speechSynthesis: ' + ('speechSynthesis' in window ? 'sim' : 'NÃO'));
+  caps.push('WebAssembly: ' + (typeof WebAssembly === 'object' ? 'sim' : 'NÃO'));
+  caps.push('Memória do aparelho (GB, aproximado): ' + (navigator.deviceMemory || 'n/d'));
+  caps.push('Núcleos de CPU: ' + (navigator.hardwareConcurrency || 'n/d'));
+  caps.push('Online agora: ' + navigator.onLine);
+  document.getElementById('caps').textContent = caps.join('\n');
+
+  var ptVoice = null;
+  function listVoices() {
+    var vs = window.speechSynthesis ? speechSynthesis.getVoices() : [];
+    var pt = vs.filter(function (v) { return /^pt([-_]|$)/i.test(v.lang); });
+    ptVoice = pt.filter(function (v) { return /br/i.test(v.lang); })[0] || pt[0] || null;
+    var lines = ['Total de vozes: ' + vs.length, 'Vozes em português: ' + pt.length];
+    pt.forEach(function (v) {
+      lines.push('- ' + v.name + ' | lang=' + v.lang + ' | localService=' + v.localService + ' | default=' + v.default);
+    });
+    if (!pt.length) lines.push('Nenhuma voz em português listada.');
+    lines.push('', 'Atenção: no Chrome Android a lista pode mostrar vozes que não estão instaladas. Use o botão abaixo para ouvir de verdade, com o modo avião ligado, para saber se funciona offline.');
+    document.getElementById('voices').textContent = lines.join('\n');
+  }
+  if ('speechSynthesis' in window) {
+    listVoices();
+    speechSynthesis.onvoiceschanged = listVoices;
+  } else {
+    document.getElementById('voices').textContent = 'speechSynthesis indisponível.';
+  }
+
+  document.getElementById('falar').onclick = function () {
+    var out = document.getElementById('falaResultado');
+    if (!('speechSynthesis' in window)) { out.textContent = 'speechSynthesis indisponível.'; return; }
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance('Você não está sozinha. Eu posso explicar seus direitos.');
+    u.lang = 'pt-BR';
+    if (ptVoice) u.voice = ptVoice;
+    var t0 = performance.now();
+    u.onstart = function () { out.textContent = 'Começou a falar após ' + Math.round(performance.now() - t0) + ' ms (online=' + navigator.onLine + ').'; };
+    u.onerror = function (e) { out.textContent = 'Erro: ' + e.error; };
+    speechSynthesis.speak(u);
+  };
+
+  document.getElementById('ouvir').onclick = function () {
+    var out = document.getElementById('ouvirResultado');
+    if (!SR) { out.textContent = 'SpeechRecognition indisponível neste navegador.'; return; }
+    var r = new SR();
+    r.lang = 'pt-BR';
+    r.interimResults = false;
+    var t0 = performance.now();
+    r.onresult = function (e) {
+      out.textContent = 'Ouvi: "' + e.results[0][0].transcript + '" (confiança ' +
+        (e.results[0][0].confidence || 0).toFixed(2) + ', ' + Math.round(performance.now() - t0) + ' ms)';
+    };
+    r.onerror = function (e) { out.textContent = 'Erro: ' + e.error + ' (sem internet costuma dar "network")'; };
+    out.textContent = 'Ouvindo… fale uma frase de teste.';
+    r.start();
+  };
+})();
+</script>
+</body>
+</html>
