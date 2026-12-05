@@ -11,14 +11,14 @@
 1. **Sem Qdrant na demo.** A base jurídica é pequena (4 tipos de caso). O texto do tipo de caso vai direto no prompt do Claude. Qdrant, embeddings e o workflow de ingestão ficam para quando a base crescer.
 2. **Manifesto sempre neutro.** A PWA instala sempre como "Notas", com ícone genérico. O nome e o ícone saem do manifesto e não mudam depois de instalar, então não existe "ativar modo discreto" (RF51, RN11).
 3. **Relatório em PDF + HTML.** O pdf-lib não gera PDF com tags. O mesmo relatório sai também como página HTML acessível, que é a versão lida pelo leitor de tela (RF26).
-4. **Claude no lugar do Gemini.** O modelo de IA é o Claude Opus 5.5 (`claude-opus-5-5`), pela API da Anthropic, chamado pelo n8n. Os termos comerciais da API não usam os dados para treino, e a saída estruturada garante o JSON do chat e das provas.
+4. **IA: Claude, da Anthropic.** O modelo de IA é o Claude Opus 5.5 (`claude-opus-5-5`), pela API da Anthropic, chamado pelo n8n. Os termos comerciais da API não usam os dados para treino, e a saída estruturada garante o JSON do chat e das provas.
 
 ### Correções da revisão técnica
 
 | # | Ponto | Onde mudou |
 | --- | --- | --- |
 | 1 | A voz do navegador (Web Speech API) envia o áudio ao Google: só liga com consentimento próprio; texto é o padrão | RF44 |
-| 2 | Provedor de IA cujos termos não usam os dados para treino: o Claude, pela API da Anthropic (decisão 4). Antes era o Gemini, que no plano gratuito pode usar os dados | RNF03 |
+| 2 | Provedor de IA cujos termos não usam os dados para treino: o Claude, pela API da Anthropic (decisão 4). | RNF03 |
 | 3 | PDF sem tags: critério da RF26 passa a exigir a versão HTML acessível | RF26 |
 | 4 | O critério certo é "sem rota que grave", não "sem rota de upload", porque o envio à delegacia passa pelo servidor | RNF01 |
 | 5 | "Apagar tudo" não desfaz a denúncia já enviada: a usuária é avisada antes de aprovar o envio | RF52, RF57, RN10 |

@@ -8,6 +8,7 @@
 
 | Arquivo | O que tem | Issue | Situação |
 | --- | --- | --- | --- |
+| [documentacao-tecnica.md](documentacao-tecnica.md) | Documentação técnica do hackathon: ficha de solução (Anexo I), persona Mariana, acessibilidade, arquitetura, uso de IA, privacidade e fontes | — | Pronto |
 | [requisitos.md](requisitos.md) | Requisitos do MVP, correções da revisão, decisões de escopo e o que fica fora da demo | #1 | Pronto |
 | [triagem.md](triagem.md) | Árvore de perguntas fixas, frases-gatilho testadas, acolhimento e frases proibidas | #3 | Pronto |
 | [api/openapi.yaml](api/openapi.yaml) | Contrato da API da delegacia simulada | #4 | Pronto |
