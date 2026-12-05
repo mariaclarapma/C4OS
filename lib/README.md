@@ -5,6 +5,7 @@ Código compartilhado entre as telas e as rotas de API. Não depende de nenhuma 
 | Arquivo | O que faz |
 | --- | --- |
 | [gatilhos.ts](gatilhos.ts) | `detectarGatilhos(texto)` devolve os gatilhos da RN04 presentes no texto (`ameaca`, `acesso`, `menor`, `suicidio`, `prazo`). Lista vazia: nenhum |
+| [n8n.ts](n8n.ts) | `chamarN8n(caminho, opções)` repassa um pedido ao n8n com o segredo do servidor; se o n8n estiver fora, devolve 503 |
 | [anonimizar.ts](anonimizar.ts) | `anonimizar(texto, nomes)` troca e-mail, link, @perfil, CPF, telefone e nomes por marcadores antes de mandar texto ao Claude (RNF03). `extrairContatos(texto)` tira os @perfis e links do print **antes** de anonimizar, para guardar como prova no aparelho |
 
 ## Como usar
@@ -27,4 +28,4 @@ const seguro = anonimizar(mensagem, [nomeDaUsuaria, nomeDoAgressor]);
 node --test "lib/*.test.ts"
 ```
 
-Precisa do Node 22.18 ou mais novo, que roda TypeScript direto. Quando o projeto Next.js existir, colocar `"test": "node --test \"lib/*.test.ts\""` no `package.json`.
+Precisa do Node 22.18 ou mais novo, que roda TypeScript direto. Ou simplesmente `npm test`, que roda também os testes do n8n.
