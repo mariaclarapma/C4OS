@@ -1,0 +1,225 @@
+{
+  "name": "03 - Detecção de provas (Claude)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "provas",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "7d1c0a52-1e0b-4c55-9a0e-000300000001",
+      "name": "POST /provas",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "7d1c0a52-1e0b-4c55-9a0e-000300000002",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "liva-app-auth",
+          "name": "LIVA app (Header Auth)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Workflow 3: recebe só o TEXTO do print (a imagem nunca sai do aparelho),\n// já anonimizado. Perfis e links o app extrai no próprio aparelho, antes de\n// anonimizar (lib/anonimizar.ts, extrairContatos). Gatilhos também rodam no app.\nconst b = $input.first().json.body || {};\nconst texto = typeof b.texto === \"string\" ? b.texto.trim().slice(0, 8000) : \"\";\nif (!texto) return [{ json: { pular: true, statusCode: 400, body: { erro: \"dados_invalidos\", detalhes: [\"texto: obrigatório\"] } } }];\n\nconst SISTEMA = `Você recebe o texto extraído por OCR de um print de conversa ou de rede social, enviado por uma mulher que reúne provas de violência digital. O OCR pode ter erros.\n\nExtraia só o que está escrito no texto. Não invente nada: se um dado não aparece, use null.\n- data_hora: data e hora da mensagem, em ISO 8601 se der para saber, senão como está escrito.\n- ameaca: true se há ameaça de divulgar imagens, de agredir ou de perseguir.\n- prazo: o prazo dado pelo autor, como está escrito (por exemplo \"até amanhã\", \"24 horas\").\n- valor: dinheiro ou coisa pedida em troca (por exemplo \"R$ 500 por Pix\", \"mais fotos\").\n- resumo: uma frase neutra, sem detalhes íntimos, para a linha do tempo.\n- escalar: true se há ameaça de agressão, prazo ou sinal de que a vítima tem menos de 18 anos.`;\n\nconst SCHEMA = {\n  type: \"object\",\n  properties: {\n    data_hora: { anyOf: [{ type: \"string\" }, { type: \"null\" }] },\n    ameaca: { type: \"boolean\" },\n    prazo: { anyOf: [{ type: \"string\" }, { type: \"null\" }] },\n    valor: { anyOf: [{ type: \"string\" }, { type: \"null\" }] },\n    resumo: { type: \"string\" },\n    escalar: { type: \"boolean\" },\n  },\n  required: [\"data_hora\", \"ameaca\", \"prazo\", \"valor\", \"resumo\", \"escalar\"],\n  additionalProperties: false,\n};\n\nconst request = {\n  model: \"claude-opus-5-5\",\n  max_tokens: 2000,\n  system: SISTEMA,\n  messages: [{ role: \"user\", content: `<print>\\n${texto}\\n</print>` }],\n  output_config: { effort: \"low\", format: { type: \"json_schema\", schema: SCHEMA } },\n  fallbacks: \"default\",\n};\nreturn [{ json: { pular: false, request } }];\n"
+      },
+      "id": "7d1c0a52-1e0b-4c55-9a0e-000300000003",
+      "name": "Prepara pedido",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "7d1c0a52-1e0b-4c55-9a0e-000300000004",
+              "leftValue": "={{ $json.pular }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7d1c0a52-1e0b-4c55-9a0e-000300000005",
+      "name": "Já tem resposta?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2026-10-21"
+            },
+            {
+              "name": "anthropic-beta",
+              "value": "server-side-fallback-2026-07-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.request) }}",
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "7d1c0a52-1e0b-4c55-9a0e-000300000006",
+      "name": "Claude",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        100
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "liva-anthropic-key",
+          "name": "Anthropic API (x-api-key)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Workflows 2 e 3: lê a resposta da API da Anthropic. Qualquer problema vira\n// 503 \"ia_indisponivel\", e o app segue sem IA (árvore fixa ou preenchimento manual).\nconst r = $input.first().json;\nconst falha = (motivo) => [{ json: { statusCode: 503, body: { erro: \"ia_indisponivel\", motivo } } }];\n\nif (r.statusCode !== 200) return falha(`http_${r.statusCode}`);\nlet msg = r.body;\nif (typeof msg === \"string\") {\n  try { msg = JSON.parse(msg); } catch (e) { return falha(\"resposta_invalida\"); }\n}\n// refusal (recusa), max_tokens (cortada) etc.: não usar a resposta\nif (!msg || msg.stop_reason !== \"end_turn\") return falha(msg ? msg.stop_reason : \"vazia\");\n\nconst bloco = (msg.content || []).find(c => c.type === \"text\");\nif (!bloco) return falha(\"sem_texto\");\ntry {\n  return [{ json: { statusCode: 200, body: JSON.parse(bloco.text) } }];\n} catch (e) {\n  return falha(\"json_invalido\");\n}\n"
+      },
+      "id": "7d1c0a52-1e0b-4c55-9a0e-000300000007",
+      "name": "Lê resposta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.body }}",
+        "options": {
+          "responseCode": "={{ $json.statusCode }}"
+        }
+      },
+      "id": "7d1c0a52-1e0b-4c55-9a0e-000300000008",
+      "name": "Responde",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "POST /provas": {
+      "main": [
+        [
+          {
+            "node": "Prepara pedido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepara pedido": {
+      "main": [
+        [
+          {
+            "node": "Já tem resposta?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Já tem resposta?": {
+      "main": [
+        [
+          {
+            "node": "Responde",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Claude",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude": {
+      "main": [
+        [
+          {
+            "node": "Lê resposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lê resposta": {
+      "main": [
+        [
+          {
+            "node": "Responde",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  },
+  "active": false,
+  "pinData": {}
+}

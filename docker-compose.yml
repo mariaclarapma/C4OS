@@ -1,0 +1,53 @@
+# Servidor da demo da LIVA: n8n + Caddy (HTTPS).
+# Subir: copie .env.example para .env, ajuste os valores e rode `docker compose up -d`.
+# O Next.js entra aqui quando o app existir (issue #22).
+
+services:
+  n8n:
+    image: n8nio/n8n:latest
+    restart: unless-stopped
+    environment:
+      - N8N_HOST=${DOMINIO}
+      - N8N_PROTOCOL=https
+      - WEBHOOK_URL=https://${DOMINIO}/
+      - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY}
+      - GENERIC_TIMEZONE=America/Sao_Paulo
+      - TZ=America/Sao_Paulo
+      # Privacidade: o n8n não guarda as execuções (RN12, RNF03)
+      - EXECUTIONS_DATA_SAVE_ON_SUCCESS=none
+      - EXECUTIONS_DATA_SAVE_ON_ERROR=none
+      - EXECUTIONS_DATA_SAVE_MANUAL_EXECUTIONS=false
+      - EXECUTIONS_DATA_SAVE_ON_PROGRESS=false
+      - EXECUTIONS_DATA_PRUNE=true
+      - EXECUTIONS_DATA_MAX_AGE=1
+      - N8N_DIAGNOSTICS_ENABLED=false
+      - N8N_PERSONALIZATION_ENABLED=false
+      - N8N_VERSION_NOTIFICATIONS_ENABLED=false
+      # O workflow 2 lê a base jurídica do disco
+      - NODE_FUNCTION_ALLOW_BUILTIN=fs
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./docs/base-juridica:/base-juridica:ro
+    ports:
+      # Só para testar no próprio computador; na VM, o acesso é pelo Caddy
+      - "127.0.0.1:5678:5678"
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - DOMINIO=${DOMINIO}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - n8n
+
+volumes:
+  n8n_data:
+  caddy_data:
+  caddy_config:
