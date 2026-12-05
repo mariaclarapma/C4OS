@@ -84,12 +84,8 @@ Toda informação jurídica mostrada no app traz a fonte e a data de conferênci
 
 ## Documentação
 
-| Arquivo | O que tem |
-| --- | --- |
-| [docs/requisitos.md](docs/requisitos.md) | Requisitos do MVP, com as correções da revisão e o que fica fora da demo |
-| [docs/base-juridica/](docs/base-juridica/) | Texto jurídico dos 4 tipos de caso, direitos e mitos, com fonte e data |
-| [docs/triagem.md](docs/triagem.md) | Árvore de perguntas fixas, frases-gatilho e mensagens de acolhimento |
-| [docs/problema.md](docs/problema.md) | Texto e dados da página "O problema" (Larissa) |
-| [docs/api/openapi.yaml](docs/api/openapi.yaml) | Contrato da API da delegacia simulada |
-| [n8n/](n8n/) | Workflows do n8n e como testar |
-| [TECNOLOGIAS.md](TECNOLOGIAS.md) | Tecnologias escolhidas e por quê |
+O índice completo, por área e por pessoa, está em [docs/README.md](docs/README.md).
+
+- [docs/requisitos.md](docs/requisitos.md): o que a demo faz
+- [TECNOLOGIAS.md](TECNOLOGIAS.md): como ela é construída
+- [docs/base-juridica/](docs/base-juridica/): o texto jurídico que o app mostra
