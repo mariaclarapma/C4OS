@@ -1,10 +1,10 @@
-# Pesquisa: VLibras no Escudo
+# Pesquisa: VLibras na LIVA
 
 **Issue:** #9 · **Cobre:** RF43, RF14, exceção na RNF04 · **Data dos testes:** 2026-12-05
 
 ## Resumo e recomendação
 
-O VLibras dá para integrar com **uma tag `<script>` no layout raiz**, sem biblioteca extra. Mas ele tem três limites que mudam como o Escudo deve usá-lo:
+O VLibras dá para integrar com **uma tag `<script>` no layout raiz**, sem biblioteca extra. Mas ele tem três limites que mudam como a LIVA deve usá-lo:
 
 1. **Não funciona offline.** Nada do widget é guardado no aparelho.
 2. **Ele envia dados para fora**, inclusive para um serviço de analytics nos EUA (PostHog). Isso **precisa entrar como exceção na RNF04**.
@@ -49,7 +49,7 @@ Pontos de atenção:
 - **CSP:** se usarmos Content-Security-Policy, é preciso liberar `vlibras.gov.br`, `*.vlibras.gov.br` e `cdn.jsdelivr.net` (script, frame, connect, img). O player roda em `<iframe>` com `sandbox="allow-scripts allow-same-origin allow-pointer-lock"`, vindo de `vlibras.gov.br/app/unity/index.html`.
 - **Bibliotecas de terceiros** (`react-vlibras`, `vlibras-nextjs`, `vlibras-player-webjs`): existem, mas não vale a pena para o MVP. O README de uma delas diz que a integração só funcionou em produção. O loader direto é mais simples e é o que o governo mantém.
 - **PWA instalada: não testado.** Pelo código, nada impede (é só script + iframe), mas só um teste num celular com o app instalado confirma. Fica como pendência.
-- Dois efeitos colaterais no navegador: o widget grava 4 chaves no `localStorage` da **nossa origem** (`@vlibras-consent`, `@vlibras-theme`, `@vlibras-widget`, `@vlibras/player`) e, se estava aberto, **reabre sozinho na próxima visita**. O "apagar tudo" do Escudo deve limpar essas chaves.
+- Dois efeitos colaterais no navegador: o widget grava 4 chaves no `localStorage` da **nossa origem** (`@vlibras-consent`, `@vlibras-theme`, `@vlibras-widget`, `@vlibras/player`) e, se estava aberto, **reabre sozinho na próxima visita**. O "apagar tudo" da LIVA deve limpar essas chaves.
 
 ## 2. Funciona offline?
 
@@ -101,7 +101,7 @@ Verificado no código do widget v7.12.3:
 - Configuração: sem autocapture, sem pageview, sem gravação de sessão, persistência só em memória. Texto traduzido **não** aparece nos eventos que li.
 - Não verifiquei o que o PostHog faz com o IP no servidor.
 
-**Risco principal para o Escudo:** não achei nenhum atributo para o widget ignorar um trecho da página. Numa tela com mensagens do caso, um clique da usuária pode mandar aquele texto para o servidor do governo. Por isso a recomendação de **não carregar o VLibras em telas com dados do caso**, e de **não colocar dados do caso na URL** (o caminho da página vai para o PostHog).
+**Risco principal para a LIVA:** não achei nenhum atributo para o widget ignorar um trecho da página. Numa tela com mensagens do caso, um clique da usuária pode mandar aquele texto para o servidor do governo. Por isso a recomendação de **não carregar o VLibras em telas com dados do caso**, e de **não colocar dados do caso na URL** (o caminho da página vai para o PostHog).
 
 **Texto sugerido para a exceção na RNF04:**
 "O widget VLibras (Governo Federal, código aberto) pode ser carregado nas páginas públicas e educativas. Ao ser usado, ele envia o texto selecionado da página aos servidores do VLibras (`*.vlibras.gov.br`), carrega scripts do jsDelivr e envia métricas de uso ao PostHog (EUA). Ele não é carregado nas telas que exibem dados do caso."

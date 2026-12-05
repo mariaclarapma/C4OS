@@ -1,4 +1,4 @@
-# Pesquisa: conversa por voz no Escudo
+# Pesquisa: conversa por voz na LIVA
 
 **Cobre:** RF44 · **Data:** 2026-12-05
 
@@ -6,8 +6,8 @@
 
 Voz tem duas metades com riscos diferentes:
 
-- **Voz → texto (a usuária fala):** o Chrome do Android **só reconhece fala enviando o áudio a um servidor**. O modo "no aparelho" existe, mas **não no Chrome Android**. Esse é o risco que importa para o Escudo.
-- **Texto → voz (o Escudo fala):** roda no sistema do celular e é de baixo risco, desde que usemos só vozes locais e a usuária controle o volume.
+- **Voz → texto (a usuária fala):** o Chrome do Android **só reconhece fala enviando o áudio a um servidor**. O modo "no aparelho" existe, mas **não no Chrome Android**. Esse é o risco que importa para a LIVA.
+- **Texto → voz (a LIVA fala):** roda no sistema do celular e é de baixo risco, desde que usemos só vozes locais e a usuária controle o volume.
 
 **Recomendação para a demo:**
 
@@ -34,9 +34,9 @@ Ou seja, `recognition.processLocally = true` **não resolve** no celular. Mesmo 
 
 **Português:** a API aceita `lang = "pt-BR"`. **Não testado em celular** (a página de teste faz isso).
 
-**Quem recebe o áudio:** a documentação do MDN não nomeia a empresa. Para o Chrome, é o serviço de voz do Google. Isso vem de conhecimento geral, **não de uma fonte que li hoje**, e vale confirmar na política de privacidade do Chrome antes de afirmar na demo. O que a usuária precisa saber, de qualquer forma, é que o áudio sai do celular e o Escudo não controla o que acontece com ele.
+**Quem recebe o áudio:** a documentação do MDN não nomeia a empresa. Para o Chrome, é o serviço de voz do Google. Isso vem de conhecimento geral, **não de uma fonte que li hoje**, e vale confirmar na política de privacidade do Chrome antes de afirmar na demo. O que a usuária precisa saber, de qualquer forma, é que o áudio sai do celular e a LIVA não controla o que acontece com ele.
 
-**Por que não serve como padrão no Escudo:** quebra o princípio "as provas não saem do celular" e a RNF04 de que o servidor não grava dados do caso. Quem fala por voz tende a contar o caso inteiro, em detalhe, justamente o conteúdo mais sensível.
+**Por que não serve como padrão na LIVA:** quebra o princípio "as provas não saem do celular" e a RNF04 de que o servidor não grava dados do caso. Quem fala por voz tende a contar o caso inteiro, em detalhe, justamente o conteúdo mais sensível.
 
 ## 2. `speechSynthesis` (texto para fala)
 
@@ -115,11 +115,11 @@ Antes de ligar o microfone, **toda vez que o modo mudar** e na primeira vez de c
 **B) Reconhecimento do Chrome (só plano B):**
 
 > **Atenção: sua voz sai do celular**
-> Para entender o que você fala, o Chrome envia o áudio a um serviço na internet. O Escudo não guarda o áudio, mas não controla o que esse serviço faz com ele.
+> Para entender o que você fala, o Chrome envia o áudio a um serviço na internet. A LIVA não guarda o áudio, mas não controla o que esse serviço faz com ele.
 > Se você prefere mais cuidado, escreva em vez de falar.
 > [Entendi, ligar microfone]  [Prefiro escrever]
 
-**C) Antes de o Escudo falar em voz alta (primeira vez):**
+**C) Antes de a LIVA falar em voz alta (primeira vez):**
 
 > **Ouvir a resposta**
 > A resposta vai ser falada em voz alta. Use fones ou escolha um lugar onde ninguém ouça.
