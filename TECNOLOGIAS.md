@@ -1,10 +1,10 @@
-# Escudo — Documento técnico de tecnologias do MVP
+# LIVA — Documento técnico de tecnologias do MVP
 
 Versão de 5 de dezembro de 2026. Versão editável: [documento no Claude](https://claude.ai/artifact/DnBCboyXHDRCcXDvVv8LCH).
 
 ## Resumo da stack
 
-O Escudo cabe em três peças: uma PWA em Next.js que faz quase tudo no celular, um n8n que conversa com o Gemini e uma delegacia simulada no próprio n8n. Tudo o que é sensível (provas, hashes, PDF, OCR, dados do caso) fica no aparelho. O servidor só repassa texto anonimizado ao modelo e o relatório aprovado à delegacia, sem gravar nada.
+A LIVA cabe em três peças: uma PWA em Next.js que faz quase tudo no celular, um n8n que conversa com o Gemini e uma delegacia simulada no próprio n8n. Tudo o que é sensível (provas, hashes, PDF, OCR, dados do caso) fica no aparelho. O servidor só repassa texto anonimizado ao modelo e o relatório aprovado à delegacia, sem gravar nada.
 
 Três critérios guiaram cada escolha, nesta ordem: privacidade da vítima, acessibilidade (WCAG 2.2 AA, Libras, leitor de tela) e o caminho mais simples para uma demo de hackathon.
 
@@ -59,7 +59,7 @@ Next.js com App Router e Tailwind é a base de tudo o que a usuária vê. As rot
 
 **Saída rápida (RF50).** Um botão fixo em todas as rotas e um ouvinte de teclado para Esc duas vezes chamam `location.replace()` para um site neutro (ex.: previsão do tempo).
 
-- `replace` troca só a entrada atual do histórico. As outras telas do Escudo continuam no histórico do navegador.
+- `replace` troca só a entrada atual do histórico. As outras telas da LIVA continuam no histórico do navegador.
 - Para reduzir isso, o app usa uma rota única com estado interno (sem mudar a URL a cada tela) e dá a dica de usar aba anônima na primeira tela.
 - O critério de aceite fica: "voltar não reabre a tela em que ela estava".
 
@@ -69,7 +69,7 @@ Next.js com App Router e Tailwind é a base de tudo o que a usuária vê. As rot
 
 ## Dados no aparelho e provas
 
-Todo o caso vive no IndexedDB do navegador, cifrado com AES-GCM pela WebCrypto. Não há banco de dados do Escudo no servidor.
+Todo o caso vive no IndexedDB do navegador, cifrado com AES-GCM pela WebCrypto. Não há banco de dados da LIVA no servidor.
 
 **Armazenamento (RF07, RNF02).** O Dexie simplifica o IndexedDB. Cada registro (conversa, provas, linha do tempo, protocolo) é cifrado antes de gravar, com um IV novo a cada gravação.
 

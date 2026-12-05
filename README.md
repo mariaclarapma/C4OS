@@ -1,10 +1,10 @@
 # LIVA
 
-Atendimento digital para mulheres vítimas de violência digital: vazamento de imagens íntimas, deepfake, sextorsão e perseguição. O Escudo acolhe, explica em linguagem simples quais leis protegem a vítima e quais direitos ela tem, organiza as provas e encaminha para ajuda humana e para a Delegacia da Mulher.
+Atendimento digital para mulheres vítimas de violência digital: vazamento de imagens íntimas, deepfake, sextorsão e perseguição. A LIVA acolhe, explica em linguagem simples quais leis protegem a vítima e quais direitos ela tem, organiza as provas e encaminha para ajuda humana e para a Delegacia da Mulher.
 
 > **Status:** MVP de hackathon, em construção. O código ainda não foi iniciado; este repositório contém por enquanto a documentação técnica.
 
-> **Aviso:** o Escudo orienta e organiza. Ele não substitui advogada, Defensoria Pública nem polícia.
+> **Aviso:** a LIVA orienta e organiza. Ela não substitui advogada, Defensoria Pública nem polícia.
 
 ## Em caso de risco imediato
 

@@ -1,6 +1,6 @@
-# Base jurídica do Escudo
+# Base jurídica da LIVA
 
-Esta pasta guarda o texto jurídico que o Escudo mostra às usuárias e que o modelo de IA usa para responder. **O modelo só pode responder com estes textos, nunca com a memória dele** (RN16).
+Esta pasta guarda o texto jurídico que a LIVA mostra às usuárias e que o modelo de IA usa para responder. **O modelo só pode responder com estes textos, nunca com a memória dele** (RN16).
 
 Conferido no Planalto em **05/12/2026**. Revisar antes de cada versão e antes do pitch.
 
@@ -25,7 +25,7 @@ Conferido no Planalto em **05/12/2026**. Revisar antes de cada versão e antes d
 
 ## Aviso que acompanha todo texto jurídico no app
 
-> O Escudo orienta e organiza. Ele não substitui advogada, Defensoria Pública nem polícia. Os crimes indicados são sugestões para ajudar você a conversar com quem pode agir.
+> A LIVA orienta e organiza. Ela não substitui advogada, Defensoria Pública nem polícia. Os crimes indicados são sugestões para ajudar você a conversar com quem pode agir.
 
 ## Fontes conferidas
 

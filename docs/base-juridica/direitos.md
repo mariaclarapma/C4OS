@@ -2,7 +2,7 @@
 
 **Conferido em:** 05/12/2026
 
-> O Escudo orienta e organiza. Ele não substitui advogada, Defensoria Pública nem polícia.
+> A LIVA orienta e organiza. Ela não substitui advogada, Defensoria Pública nem polícia.
 
 Cada direito tem: o que é (1 frase), a lei e como exercer.
 
@@ -34,7 +34,7 @@ Os prazos de 6 h e 24 h valem até a ANPD regulamentar o assunto. ([Decreto 12.9
 
 **Lei:** em violência doméstica e familiar, você tem direito a atendimento policial especializado, de preferência feito por mulheres. ([Lei 11.340/2006, art. 10-A][lmp])
 
-**Como exercer:** leve as provas organizadas (o relatório do Escudo ajuda). Vários estados têm delegacia on-line.
+**Como exercer:** leve as provas organizadas (o relatório da LIVA ajuda). Vários estados têm delegacia on-line.
 
 > **A conferir:** quais estados aceitam BO on-line para cada tipo de caso. Ver `docs/contatos.md`.
 
