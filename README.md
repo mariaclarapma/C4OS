@@ -4,8 +4,6 @@ Atendimento digital para mulheres vítimas de violência digital: vazamento de i
 
 > **Status:** MVP de hackathon, em construção. O código ainda não foi iniciado; este repositório contém por enquanto a documentação técnica.
 
-> **Aviso:** a LIVA orienta e organiza. Ela não substitui advogada, Defensoria Pública nem polícia.
-
 ## Em caso de risco imediato
 
 | Situação | Contato |
