@@ -19,8 +19,8 @@ Três critérios guiaram cada escolha, nesta ordem: privacidade da vítima, aces
 | Orquestração | n8n self-hosted | Workflows visuais, bons para mostrar à banca | Rotas do Next.js chamando o Gemini direto |
 | Modelo | Gemini, plano pago (sem uso dos dados para treino) | Nós nativos no n8n; o plano gratuito pode usar os dados | Outro provedor com contrato sem retenção |
 | Base jurídica | Markdown no repositório, enviado por tipo de caso no prompt | Base pequena (4 tipos): sem banco vetorial na demo | Qdrant + RAG, quando a base crescer |
-| Libras | VLibras (widget gov.br) | Exigência da LBI, gratuito | Vídeos gravados (RF48) |
-| Voz | Web Speech API com consentimento próprio | Funciona hoje no Chrome Android | STT no aparelho (Whisper em WASM), mais lento |
+| Libras | VLibras (widget gov.br), **só nas telas sem dados do caso** | Exigência da LBI, gratuito. *Mudou porque o widget envia o texto selecionado a servidores do governo e dados de uso ao PostHog (EUA); ver "Mudanças após a pesquisa de acessibilidade"* | Vídeos gravados em Libras (RF48), que também funcionam offline |
+| Voz | **Whisper no aparelho** (WASM), com o texto editável antes de enviar | O áudio nunca sai do celular. *Mudou porque o reconhecimento do Chrome Android só funciona enviando o áudio a um servidor* | Web Speech API do Chrome com consentimento próprio (plano B, só com dados de teste) |
 | Infra | 1 VM + Docker Compose + Caddy (HTTPS) | Sobe em uma tarde, um lugar só para auditar | Vercel para o front + VM para o n8n |
 
 ## Arquitetura
@@ -126,15 +126,21 @@ A acessibilidade sai quase toda de HTML bem feito. As tecnologias extras são tr
 
 | Necessidade | Tecnologia | Cuidado |
 | --- | --- | --- |
-| Libras em todas as telas (RF43) | Widget VLibras do gov.br, carregado no layout raiz | É um script de terceiro: declarar como exceção na RNF04. Traduz mal termos jurídicos, daí os vídeos gravados (RF48) |
-| Fala para texto (RF44) | Web Speech API (`SpeechRecognition`) | No Chrome, o áudio vai para os servidores do Google, sem anonimização. Pedir consentimento próprio antes de ligar o microfone e oferecer o texto como padrão |
-| Texto para fala (RF44) | `speechSynthesis` do navegador | Usa as vozes do sistema. Algumas vozes "online" do Chrome também mandam o texto para fora: preferir vozes locais |
+| Libras nas telas públicas (RF43) | Widget VLibras do gov.br, carregado só no layout das rotas públicas (cartilha, direitos, leis, ajuda), **não** no layout raiz | É um script de terceiro: declarar como exceção na RNF04. Não carregar onde há dados do caso. **Mudou porque** o widget manda o texto clicado ou selecionado ao servidor de tradução e não tem como ignorar um trecho da página. Para as telas do caso, usar os vídeos gravados (RF48) |
+| Fala para texto (RF44) | **Whisper no aparelho** (modelo multilíngue quantizado, em Web Worker); transcrição editável antes de enviar | Áudio fica no celular. Download único de ≈ 41 MB (tiny) ou ≈ 77 MB (base). Plano B: `SpeechRecognition` do Chrome, com consentimento próprio, só com dados de teste. **Mudou porque** o Chrome Android não permite reconhecer no aparelho (`processLocally` não existe lá) |
+| Texto para fala (RF44) | `speechSynthesis` do navegador, **só com voz `localService === true`** | Sem voz local em português, a opção de ouvir some e fica o texto. Nunca automático, para não falar por cima do leitor de tela. Confirmar no celular da demo, em modo avião: o Chrome Android não devolve a lista real de vozes |
 | Leitor de tela (RF45) | HTML semântico, landmarks, `aria-live="polite"` nas mensagens do chat | Mensagens críticas (tela de ajuda) usam `role="alert"` |
 | Teclado e foco (RF46) | Ordem de foco natural, foco visível, foco movido para o título a cada etapa | Botão de saída rápida alcançável pelo primeiro Tab |
-| Contraste e fonte (RF47) | Tokens de cor no Tailwind com contraste ≥ 4,5:1; tamanhos em `rem` | Testar o layout a 200% e em 360 px de largura |
-| Testes (RNF06) | axe-core com Playwright nos fluxos da demo + Lighthouse | Automático pega cerca de um terço dos problemas: o roteiro manual com NVDA e TalkBack continua obrigatório |
+| Contraste e fonte (RF47) | Tokens de cor no Tailwind com contraste ≥ 4,5:1; tamanhos em `rem` | Testar o layout a 200% e a **320 px** de largura. **Mudou porque** o critério oficial de reflow (WCAG 1.4.10) é 320 px, não 360 |
+| Testes (RNF06) | axe-core com Playwright nos fluxos da demo + Lighthouse | Automático pega cerca de um terço dos problemas: o roteiro manual com NVDA e TalkBack continua obrigatório. No axe-core 4.14.1 só uma regra cobre o WCAG 2.2 AA (`target-size`); foco não encoberto, arrastar, ajuda consistente e autenticação acessível só se verificam à mão. Checklist e roteiro em `docs/pesquisa/checklist-acessibilidade.md` |
 
-**Alternativa de voz mais privada.** Rodar o Whisper no aparelho (transformers.js ou whisper.cpp em WASM) evita mandar o áudio para fora. Em celulares intermediários fica lento e pesado para baixar, então entra como evolução, não na demo.
+**Voz no aparelho (Whisper).** Rodar o Whisper no aparelho (transformers.js ou whisper.cpp em WASM) evita mandar o áudio para fora, e passa a ser o caminho padrão da demo.
+
+*Mudou porque:* antes o texto tratava o Whisper como evolução futura, por ser "lento e pesado". A pesquisa (`docs/pesquisa/voz.md`) mostrou que o reconhecimento do Chrome Android **só funciona enviando o áudio a um servidor**, o que quebra o princípio de que o caso não sai do celular. O peso do download foi medido: ≈ 41 MB (tiny) a ≈ 77 MB (base), uma vez só, no Wi-Fi.
+
+O que ainda **não** se sabe, e decide o plano B: a velocidade num celular comum **não foi medida** (não achei medição confiável). Regra antes da demo: se uma frase de 10 s levar mais de 10 s para transcrever no celular da demo, usar o plano B com consentimento e só dados de teste. A página `docs/pesquisa/voz-teste-aparelho.html` faz os testes no aparelho.
+
+Precisão em português (artigo do Whisper, taxa de erro de palavras em voz de voluntários): tiny 35,2%, base 23,7%. Por isso o texto transcrito é sempre mostrado e **editável antes de enviar**.
 
 ## Infraestrutura e segurança
 
@@ -161,7 +167,7 @@ Sem queue mode. Mesmo assim, os dados passam pelo banco do n8n durante a execuç
 
 **Autenticação dos webhooks.** Cada webhook do n8n exige um header secreto (credencial Header Auth). Só as rotas do Next.js conhecem esse segredo, guardado em variável de ambiente. O navegador nunca fala direto com o n8n.
 
-**Logs.** O Next.js e o Caddy registram só método, rota, status e tempo, nunca o corpo das requisições. Sem analytics de terceiros (RNF04).
+**Logs.** O Next.js e o Caddy registram só método, rota, status e tempo, nunca o corpo das requisições. Sem analytics de terceiros (RNF04), **com uma exceção declarada: o widget VLibras**, que carrega scripts do jsDelivr e envia métricas de uso ao PostHog (EUA); ver "Mudanças após a pesquisa de acessibilidade". *Esta ressalva foi acrescentada porque a frase anterior ficaria falsa assim que o VLibras entrasse.*
 
 **Onde hospedar.** Qualquer VM com 2 vCPU e 4 GB de RAM basta para a demo. Uma região no Brasil (ex.: São Paulo) reduz a latência e simplifica a conversa sobre LGPD. Alternativa mais rápida de subir: o front na Vercel e a VM só para o n8n. O custo é ter mais um operador por onde passa o texto do caso.
 
@@ -216,7 +222,9 @@ A demo deve funcionar inteira sem IA e sem rede para as telas críticas. Por iss
 | Modelo inventa artigo de lei | Alto | Base do tipo de caso no prompt e resposta limitada a ela, com fonte |
 | Tesseract.js lento ou impreciso no celular | Médio | Modelo de idioma em cache; prints de teste escolhidos antes; confirmação manual |
 | PDF sem tags reprova no critério da RF26 | Médio | Versão HTML acessível do relatório e critério ajustado |
-| Voz manda áudio ao Google | Médio (privacidade) | Consentimento próprio; texto como padrão; Whisper no aparelho como evolução |
+| Whisper lento ou impreciso no celular da demo | Médio | Medir antes da demo (frase de 10 s ≤ 10 s); transcrição editável; plano B com o reconhecimento do Chrome, só com dados de teste e consentimento. *Substitui o risco "Voz manda áudio ao Google", que deixou de ser o caminho padrão* |
+| VLibras fora do ar ou traduzindo mal | Médio | Em teste, o servidor de tradução respondeu erro 500 para texto inédito; "sextorsão" não tem sinal no dicionário. Libras das telas do caso por vídeo gravado (RF48); texto e voz sempre disponíveis |
+| Esc duas vezes tira do app quem usa NVDA | Médio | O NVDA usa Esc para sair do modo foco. Contar só dentro de ~1 s e fora de campos de texto; o botão fixo é o caminho principal |
 | Histórico do navegador revela o app | Médio | Rota única, `location.replace` e dica de aba anônima |
 
 **Alternativas descartadas:**
@@ -225,3 +233,22 @@ A demo deve funcionar inteira sem IA e sem rede para as telas críticas. Por iss
 - **Firebase ou Supabase para guardar o caso:** quebra a regra de nada no servidor (RN01, RN12).
 - **OCR e detecção de deepfake na nuvem:** tiram a imagem do aparelho.
 - **Qdrant na primeira versão:** mais uma peça para uma base que cabe no prompt; fica para quando a base crescer.
+
+## Mudanças após a pesquisa de acessibilidade
+
+Em 2026-12-05, a pesquisa de tecnologias de acessibilidade (VLibras, voz e checklist) testou o que este documento só supunha. Estas são as decisões que mudaram, com o motivo e onde está a evidência. Cada mudança também está marcada com "Mudou porque" no ponto do documento onde ela aparece.
+
+| # | Antes | Agora | Por que mudou | Evidência |
+| --- | --- | --- | --- | --- |
+| 1 | VLibras no layout raiz, em todas as telas | VLibras só nas telas públicas, sem dados do caso | O widget envia ao servidor de tradução o texto que a usuária clica, seleciona ou digita, e não há como ignorar um trecho da página. Numa tela com o relato do caso, um clique poderia mandar esse texto para fora | `docs/pesquisa/vlibras.md`, seção 4 |
+| 2 | "Sem analytics de terceiros (RNF04)" | Mesma regra, com **exceção declarada para o VLibras** | O widget carrega o PostHog (EUA): em 7% das cargas envia, sem pedir consentimento, o endereço da página; os demais eventos exigem consentimento. Também carrega scripts do jsDelivr. Por isso o caminho da URL não pode conter dados do caso | `vlibras.md`, seção 4 (texto sugerido para a RNF04) |
+| 3 | "Traduz mal termos jurídicos" | "Qualidade não avaliada; 'sextorsão' não tem sinal" | A frase anterior era uma suposição. No teste, o servidor devolveu erro 500 para texto inédito (3 em 5 termos), então a qualidade **não foi medida**. O que é fato: o dicionário não tem sinal para "sextorsão" nem "extorsão" | `vlibras.md`, seção 3 |
+| 4 | Voz: Web Speech API como padrão; Whisper como evolução | Whisper no aparelho como padrão; Chrome só como plano B | No Chrome Android o reconhecimento só funciona enviando o áudio a um servidor, e `processLocally` (reconhecer no aparelho) não existe lá. Isso contradiz "as provas não saem do celular" | `docs/pesquisa/voz.md`, seção 1 |
+| 5 | Whisper "lento e pesado" | Download medido: ≈ 41 MB (tiny) e ≈ 77 MB (base); velocidade **ainda não medida** | O peso foi medido nos repositórios dos modelos. A velocidade em celular não tem medição confiável: decidir com o teste de 10 s no celular da demo | `voz.md`, seção 3 |
+| 6 | `speechSynthesis` "preferir vozes locais" | Só voz `localService === true`; nunca automático | O Chrome Android não devolve a lista real de vozes, então não dá para confiar só na lista. E falar sozinho por cima do leitor de tela atrapalha quem usa NVDA ou TalkBack | `voz.md`, seção 2; `checklist-acessibilidade.md` |
+| 7 | Testar o layout a 360 px | Testar a 320 px (e 360) | O critério oficial de reflow (WCAG 1.4.10) é 320 px | `checklist-acessibilidade.md` |
+| 8 | "Automático pega cerca de um terço" | Mantido, com a precisão de que o axe só cobre uma regra do WCAG 2.2 AA | No axe-core 4.14.1 só `target-size` tem a marca `wcag22aa`; o resto do que é novo no 2.2 é manual | `checklist-acessibilidade.md`, abertura |
+
+**Pontos novos, sem mudança de decisão anterior** (só riscos adicionados na tabela de riscos): o `Esc` duas vezes pode tirar do app quem usa NVDA (o NVDA usa `Esc` para sair do modo foco); o título neutro "Notas" do modo discreto é uma exceção consciente ao critério 2.4.2; o PIN opcional é um teste cognitivo (critério 3.3.8) e deve permitir colar e usar gerenciador de senhas.
+
+**Ainda aberto, depende de teste ou decisão:** velocidade do Whisper no celular da demo; qualidade das traduções do VLibras (repetir o teste quando o servidor voltar); pessoa surda ou intérprete de Libras validando os termos; escolha entre Whisper tiny e base; o que cobre o RF14 nas telas do caso (vídeos gravados ou só texto e voz); texto do caso da Joana.
