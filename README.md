@@ -1,4 +1,4 @@
-# Escudo
+# LIVA
 
 Atendimento digital para mulheres vítimas de violência digital: vazamento de imagens íntimas, deepfake, sextorsão e perseguição. O Escudo acolhe, explica em linguagem simples quais leis protegem a vítima e quais direitos ela tem, organiza as provas e encaminha para ajuda humana e para a Delegacia da Mulher.
 
