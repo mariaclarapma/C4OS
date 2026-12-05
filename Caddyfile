@@ -1,0 +1,6 @@
+# HTTPS automático. Com DOMINIO=localhost, o Caddy usa um certificado local.
+# Sem bloco `log`: o Caddy não grava log de acesso, então nenhum corpo de
+# requisição fica registrado (RNF04).
+{$DOMINIO} {
+	reverse_proxy n8n:5678
+}

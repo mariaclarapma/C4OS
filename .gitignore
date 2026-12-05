@@ -1,0 +1,8 @@
+# Segredos
+.env
+.env.local
+
+# Next.js e Node
+node_modules/
+.next/
+out/
