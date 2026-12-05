@@ -81,3 +81,15 @@ Na demo, a delegacia é simulada por um workflow do n8n (`POST /v1/denuncias`), 
 O produto se apoia principalmente no Decreto 12.976/2026 (remoção de conteúdo íntimo em até 2 horas após a notificação), no Marco Civil da Internet (art. 21), no Código Penal (arts. 147-A, 147-B, 158, 216-B e 218-C), na Lei 15.123/2025, no ECA e no ECA Digital (Lei 15.211/2025), na Lei Maria da Penha, na LGPD e na LBI.
 
 Toda informação jurídica mostrada no app traz a fonte e a data de conferência. As normas devem ser revisadas no [Planalto](https://www.planalto.gov.br) antes de cada versão.
+
+## Documentação
+
+| Arquivo | O que tem |
+| --- | --- |
+| [docs/requisitos.md](docs/requisitos.md) | Requisitos do MVP, com as correções da revisão e o que fica fora da demo |
+| [docs/base-juridica/](docs/base-juridica/) | Texto jurídico dos 4 tipos de caso, direitos e mitos, com fonte e data |
+| [docs/triagem.md](docs/triagem.md) | Árvore de perguntas fixas, frases-gatilho e mensagens de acolhimento |
+| [docs/problema.md](docs/problema.md) | Dados sobre o problema, com fonte |
+| [docs/api/openapi.yaml](docs/api/openapi.yaml) | Contrato da API da delegacia simulada |
+| [n8n/](n8n/) | Workflows do n8n e como testar |
+| [TECNOLOGIAS.md](TECNOLOGIAS.md) | Tecnologias escolhidas e por quê |

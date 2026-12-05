@@ -180,17 +180,17 @@ Nenhuma Polícia Civil oferece hoje API pública para receber denúncias. Na dem
 | Workflow | Gatilho | Nós | Saída |
 | --- | --- | --- | --- |
 | 4. Envio à delegacia | Webhook chamado pelo proxy, só depois do "Aprovar envio" | Validação do JSON → HTTP Request para a API da UF escolhida | Protocolo devolvido ao app |
-| 5. Delegacia simulada | Webhook `POST /v1/denuncias` | Code (gera protocolo) → Respond to Webhook (201) | `{ protocolo, status: "recebida" }` |
+| 5. Delegacia simulada | Webhooks `POST /v1/denuncias` e `GET /v1/denuncias/{protocolo}` | Code (valida e gera protocolo) → Respond to Webhook (201) | `{ protocolo, status: "recebida" }` |
 
 **Contrato da API (proposta da seção 10 dos requisitos):**
 
 | Método e rota | O que faz | Na demo |
 | --- | --- | --- |
-| `POST /v1/denuncias` | Recebe JSON + PDF em multipart | Gera protocolo e devolve 201, sem gravar nada |
+| `POST /v1/denuncias` | Recebe o relatório (na versão real, JSON + PDF em multipart) | Recebe só o JSON, gera protocolo e devolve 201, sem gravar nada |
 | `GET /v1/denuncias/{protocolo}` | Consulta o andamento | Status calculado a partir do protocolo, já que o servidor não guarda nada |
 | `GET /v1/canais/{uf}` | Canais e o que cada estado aceita online | JSON estático com as 27 UFs, gerado da base em Markdown |
 
-**Protocolo sem banco.** Como o servidor não guarda dados (RN12), o protocolo pode embutir a data e um sufixo aleatório (ex.: `DEAM-DF-20261205-7K3Q`). A consulta de status na demo devolve "recebida" e, para o pitch, avança para "em análise" após alguns minutos com base na data embutida.
+**Protocolo sem banco.** Como o servidor não guarda dados (RN12), o protocolo pode embutir a data e um sufixo aleatório (ex.: `DEAM-DF-20261205-7K3Q`). A consulta de status na demo devolve "recebida" no dia do envio e "em análise" a partir do dia seguinte, com base na data embutida. Workflow pronto em [n8n/05-delegacia-simulada.json](n8n/05-delegacia-simulada.json); contrato em [docs/api/openapi.yaml](docs/api/openapi.yaml).
 
 **Aprovação antes de tudo (RN18).** A tela de revisão mostra o que será enviado, com uma caixa por prova. Só o toque em "Aprovar envio" libera a chamada ao proxy. O app guarda no aparelho o evento de aprovação com data e hora e o protocolo recebido (RF59).
 
