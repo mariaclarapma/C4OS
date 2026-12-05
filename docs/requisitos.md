@@ -8,16 +8,17 @@
 
 ### Decisões de escopo
 
-1. **Sem Qdrant na demo.** A base jurídica é pequena (4 tipos de caso). O texto do tipo de caso vai direto no prompt do Gemini. Qdrant, embeddings e o workflow de ingestão ficam para quando a base crescer.
+1. **Sem Qdrant na demo.** A base jurídica é pequena (4 tipos de caso). O texto do tipo de caso vai direto no prompt do Claude. Qdrant, embeddings e o workflow de ingestão ficam para quando a base crescer.
 2. **Manifesto sempre neutro.** A PWA instala sempre como "Notas", com ícone genérico. O nome e o ícone saem do manifesto e não mudam depois de instalar, então não existe "ativar modo discreto" (RF51, RN11).
 3. **Relatório em PDF + HTML.** O pdf-lib não gera PDF com tags. O mesmo relatório sai também como página HTML acessível, que é a versão lida pelo leitor de tela (RF26).
+4. **Claude no lugar do Gemini.** O modelo de IA é o Claude Opus 5.5 (`claude-opus-5-5`), pela API da Anthropic, chamado pelo n8n. Os termos comerciais da API não usam os dados para treino, e a saída estruturada garante o JSON do chat e das provas.
 
 ### Correções da revisão técnica
 
 | # | Ponto | Onde mudou |
 | --- | --- | --- |
 | 1 | A voz do navegador (Web Speech API) envia o áudio ao Google: só liga com consentimento próprio; texto é o padrão | RF44 |
-| 2 | Gemini no plano pago: no gratuito, o Google pode usar os dados para melhorar os modelos | RNF03 |
+| 2 | Provedor de IA cujos termos não usam os dados para treino: o Claude, pela API da Anthropic (decisão 4). Antes era o Gemini, que no plano gratuito pode usar os dados | RNF03 |
 | 3 | PDF sem tags: critério da RF26 passa a exigir a versão HTML acessível | RF26 |
 | 4 | O critério certo é "sem rota que grave", não "sem rota de upload", porque o envio à delegacia passa pelo servidor | RNF01 |
 | 5 | "Apagar tudo" não desfaz a denúncia já enviada: a usuária é avisada antes de aprovar o envio | RF52, RF57, RN10 |
@@ -217,7 +218,7 @@ São 60 RFs em 8 módulos; 44 são Must. O centro do produto é o módulo 3.2, q
 | --- | --- | --- | --- | --- | --- |
 | RNF01 | Privacidade e segurança | SHA-256 e PDF são gerados no aparelho; o servidor só repassa à delegacia o relatório aprovado, sem gravar nada | Must | Inspeção de rede e revisão do back-end: nenhuma rota grava dados do caso | RN01; LGPD art. 11 |
 | RNF02 | Privacidade e segurança | Dados do caso guardados só no navegador, cifrados com AES-GCM (WebCrypto) | Must | Dados no IndexedDB ilegíveis sem a chave | LGPD art. 46 |
-| RNF03 | Privacidade e segurança | Antes de enviar texto ao LLM, remover nome, telefone, e-mail e @; usar o Gemini no plano pago (ou Vertex AI), em que os dados não são usados para treinar modelos; no plano gratuito podem ser | Must | Log de teste mostra só texto anonimizado indo ao LLM | LGPD arts. 6º e 11; RN02 |
+| RNF03 | Privacidade e segurança | Antes de enviar texto ao LLM, remover nome, telefone, e-mail e @; usar o Claude pela API da Anthropic, cujos termos comerciais não usam os dados para treinar modelos (conferir os termos vigentes) | Must | Log de teste mostra só texto anonimizado indo ao LLM | LGPD arts. 6º e 11; RN02 |
 | RNF04 | Privacidade e segurança | HTTPS, sem analytics de terceiros e sem logs com conteúdo das conversas. Exceção declarada: o widget VLibras (gov.br), script de terceiro sem rastreamento | Must | Nenhum script de rastreamento; único script de terceiro é o VLibras; logs só com erro técnico | LGPD (minimização) |
 | RNF05 | Privacidade e segurança | Nome e documentos só entram no PDF, preenchidos no aparelho | Must | Nenhum campo de identificação na conversa | LGPD art. 6º, III |
 | RNF06 | Acessibilidade | Telas da demo em conformidade com WCAG 2.2 AA, incluindo alvo mínimo de 24×24 px (2.5.8), foco não encoberto (2.4.11), ajuda consistente (3.2.6) e sem CAPTCHA (3.3.8) | Must | axe ou Lighthouse sem erros críticos + roteiro manual com NVDA e TalkBack | LBI; WCAG 2.2 |
@@ -345,7 +346,7 @@ O maior risco agora é jurídico e ético: informação sobre a lei mal explicad
 
 ## 10. Tecnologias e integração com a Delegacia da Mulher
 
-O n8n é o centro da solução: ele orquestra o chat de IA com a base jurídica no prompt, a análise das provas e o envio do relatório à delegacia. Na frente fica uma PWA em Next.js. O modelo é o Gemini (plano pago), tudo em Docker numa única VM. Detalhes em [TECNOLOGIAS.md](../TECNOLOGIAS.md). Hoje nenhuma Polícia Civil oferece API pública para receber denúncias, então na demo a delegacia é um workflow do n8n que simula a API, com o mesmo contrato que um convênio real usaria. Bom para o pitch: os workflows do n8n são visuais e podem ser mostrados à banca.
+O n8n é o centro da solução: ele orquestra o chat de IA com a base jurídica no prompt, a análise das provas e o envio do relatório à delegacia. Na frente fica uma PWA em Next.js. O modelo é o Claude, da Anthropic, tudo em Docker numa única VM. Detalhes em [TECNOLOGIAS.md](../TECNOLOGIAS.md). Hoje nenhuma Polícia Civil oferece API pública para receber denúncias, então na demo a delegacia é um workflow do n8n que simula a API, com o mesmo contrato que um convênio real usaria. Bom para o pitch: os workflows do n8n são visuais e podem ser mostrados à banca.
 
 ### Stack do MVP
 
@@ -358,7 +359,7 @@ O n8n é o centro da solução: ele orquestra o chat de IA com a base jurídica 
 | Leitura das provas | Tesseract.js (OCR em português) no navegador | Extrai o texto dos prints no celular; a imagem não sai do aparelho |
 | Relatório | pdf-lib no navegador + versão HTML acessível | PDF gerado no celular, com resumo para a delegacia na 1ª página; HTML para leitor de tela |
 | Orquestração | n8n self-hosted (Docker Compose) | Workflows de chat, análise de provas, envio à delegacia e delegacia simulada |
-| Modelo de IA | Google Gemini, plano pago (nó Gemini Chat Model do n8n) | Acolhimento, classificação, extração de dados e respostas |
+| Modelo de IA | Claude Opus 5.5 (`claude-opus-5-5`), pela API da Anthropic, chamado pelo nó HTTP Request do n8n | Acolhimento, classificação, extração de dados e respostas |
 | Base no prompt | Texto do tipo de caso, lido de docs/base-juridica/, entra no prompt (sem Qdrant na demo) | O agente responde sobre leis e direitos só com a base, citando fonte |
 | Base de conhecimento | Arquivos Markdown versionados no GitHub: leis do Planalto, Decreto 12.976/2026, cartilha própria, mitos, canais por UF | Fonte única e revisável; cada trecho guarda lei, artigo, link e data de conferência |
 | Hospedagem | 1 VM pequena (Compute Engine ou EC2) com Next.js + n8n + proxy HTTPS (Caddy) | Simples de subir em poucos dias |
@@ -369,14 +370,14 @@ O n8n é o centro da solução: ele orquestra o chat de IA com a base jurídica 
 | Workflow | Gatilho | Nós principais | Saída |
 | --- | --- | --- | --- |
 | 1. Ingestão da base jurídica | Fora da demo | Só se a base passar a usar RAG com Qdrant | — |
-| 2. Chat de acolhimento | Webhook chamado pelo app | Code (regras de gatilho por palavra-chave) → Gemini com a base do tipo de caso no prompt → Structured Output Parser | Resposta acolhedora, tipo, gravidade, flag de escalonamento e fontes citadas |
-| 3. Detecção de provas | Webhook com o texto do OCR | Gemini com saída estruturada (nó Information Extractor) | JSON com data e hora, perfil, tipo de ameaça, prazo, valor pedido e links, para a usuária confirmar |
+| 2. Chat de acolhimento | Webhook chamado pelo app | Code (regras de gatilho por palavra-chave) → Claude com a base do tipo de caso no prompt e saída estruturada (JSON garantido) | Resposta acolhedora, tipo, gravidade, flag de escalonamento e fontes citadas |
+| 3. Detecção de provas | Webhook com o texto do OCR | Claude com saída estruturada | JSON com data e hora, perfil, tipo de ameaça, prazo, valor pedido e links, para a usuária confirmar |
 | 4. Envio à delegacia | Webhook após aprovação | Validação → HTTP Request para a API da Polícia Civil (na demo, o workflow 5) | Protocolo devolvido ao app |
 | 5. Delegacia simulada | Webhook POST /v1/denuncias | Code (valida e gera protocolo) → Respond to Webhook (201) | Protocolo e status, como uma API real faria. Arquivo: [n8n/05-delegacia-simulada.json](../n8n/05-delegacia-simulada.json) |
 
 ### Detecção de provas com IA
 
-Sim, dá para fazer sem tirar a imagem do celular. O OCR roda no navegador e só o texto do print vai ao n8n, com consentimento. O Gemini identifica data e hora, perfil do autor, ameaças, prazos ("você tem até amanhã"), pedidos de dinheiro e links. O app sugere o item na linha do tempo e a usuária confirma ou corrige. Se o texto tiver um gatilho da RN04, como chantagem com prazo, o caso vira crítico na hora.
+Sim, dá para fazer sem tirar a imagem do celular. O OCR roda no navegador e só o texto do print vai ao n8n, com consentimento. O Claude identifica data e hora, perfil do autor, ameaças, prazos ("você tem até amanhã"), pedidos de dinheiro e links. O app sugere o item na linha do tempo e a usuária confirma ou corrige. Se o texto tiver um gatilho da RN04, como chantagem com prazo, o caso vira crítico na hora.
 
 Para a privacidade, o n8n roda com EXECUTIONS_DATA_SAVE_ON_SUCCESS=none, EXECUTIONS_DATA_SAVE_ON_ERROR=none e EXECUTIONS_DATA_SAVE_MANUAL_EXECUTIONS=false, sem queue mode e com limpeza de execuções ativada. Mesmo assim, os dados passam pelo banco do n8n durante a execução. Por isso o app remove dados pessoais da vítima antes de enviar, e a conversa nunca fica numa memória do servidor: o app manda o histórico recente a cada chamada.
 
