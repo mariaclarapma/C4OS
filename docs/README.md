@@ -15,7 +15,7 @@
 
 ## Base jurídica · Maria
 
-Texto que o app mostra e que o Gemini usa. Conferido no Planalto em 05/12/2026. Issue #2, pronto.
+Texto que o app mostra e que o Claude usa. Conferido no Planalto em 05/12/2026. Issue #2, pronto.
 
 | Arquivo | O que tem |
 | --- | --- |

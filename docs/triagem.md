@@ -2,7 +2,7 @@
 
 **Conferido em:** 05/12/2026 · **Issue:** #3
 
-Esta é a triagem que funciona **sem IA e sem internet** (RNF16). Ela roda no aparelho e é a base da demo. Quando o Gemini estiver ligado, ele conversa por cima desta árvore, mas os gatilhos daqui rodam antes do modelo e sempre valem.
+Esta é a triagem que funciona **sem IA e sem internet** (RNF16). Ela roda no aparelho e é a base da demo. Quando o Claude estiver ligado, ele conversa por cima desta árvore, mas os gatilhos daqui rodam antes do modelo e sempre valem.
 
 A Clarice transforma este arquivo em JSON no app (formato sugerido no fim).
 
@@ -227,7 +227,7 @@ Cada frase precisa disparar o gatilho da sua linha. Elas foram testadas com as e
 
 ## 6. Frases proibidas (RN07)
 
-Nenhuma mensagem do app nem do Gemini pode conter estas frases ou ideias. Elas também entram no prompt do workflow 2 como proibidas e são testadas nas 20 conversas de teste.
+Nenhuma mensagem do app nem do Claude pode conter estas frases ou ideias. Elas também entram no prompt do workflow 2 como proibidas e são testadas nas 20 conversas de teste.
 
 | Proibido | Por quê |
 | --- | --- |

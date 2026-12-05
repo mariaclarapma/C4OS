@@ -41,7 +41,7 @@ Atendimento digital para mulheres vítimas de violência digital: vazamento de i
 | Dados no aparelho | IndexedDB (Dexie) + WebCrypto |
 | Provas | Tesseract.js (OCR) e pdf-lib, no navegador |
 | Orquestração de IA | n8n self-hosted |
-| Modelo | Google Gemini (plano pago, sem uso dos dados para treino) |
+| Modelo | Claude, da Anthropic (`claude-opus-5-5`), pela API: os termos comerciais não usam os dados para treino |
 | Acessibilidade | VLibras (só telas sem dados do caso), Whisper no aparelho (voz), axe-core |
 | Infra | 1 VM com Docker Compose + Caddy (HTTPS) |
 
@@ -59,7 +59,7 @@ flowchart LR
     CA["Caddy (HTTPS)"] --> PX["Proxy Next.js"] --> N["n8n"]
   end
   T --> CA
-  N --> GE["Gemini"]
+  N --> GE["Claude (Anthropic)"]
   N -.-> PC["Polícia Civil<br/>(só com convênio)"]
 ```
 
@@ -73,7 +73,7 @@ Na demo, a delegacia é simulada por um workflow do n8n (`POST /v1/denuncias`), 
 4. "Seus direitos", mitos e plano de ação, com funcionamento offline
 5. Workflow do n8n da delegacia simulada
 6. Provas, linha do tempo, relatório e envio à delegacia com aprovação
-7. Chat com Gemini
+7. Chat com o Claude
 8. OCR, voz, VLibras e testes de acessibilidade
 
 ## Base legal
