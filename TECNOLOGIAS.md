@@ -4,7 +4,7 @@ Versão de 5 de dezembro de 2026. Versão editável: [documento no Claude](https
 
 ## Resumo da stack
 
-A LIVA cabe em três peças: uma PWA em Next.js que faz quase tudo no celular, um n8n que conversa com o Gemini e uma delegacia simulada no próprio n8n. Tudo o que é sensível (provas, hashes, PDF, OCR, dados do caso) fica no aparelho. O servidor só repassa texto anonimizado ao modelo e o relatório aprovado à delegacia, sem gravar nada.
+A LIVA cabe em três peças: uma PWA em Next.js que faz quase tudo no celular, um n8n que conversa com o Claude, da Anthropic e uma delegacia simulada no próprio n8n. Tudo o que é sensível (provas, hashes, PDF, OCR, dados do caso) fica no aparelho. O servidor só repassa texto anonimizado ao modelo e o relatório aprovado à delegacia, sem gravar nada.
 
 Três critérios guiaram cada escolha, nesta ordem: privacidade da vítima, acessibilidade (WCAG 2.2 AA, Libras, leitor de tela) e o caminho mais simples para uma demo de hackathon.
 
@@ -16,8 +16,8 @@ Três critérios guiaram cada escolha, nesta ordem: privacidade da vítima, aces
 | Hash das provas | WebCrypto `crypto.subtle.digest('SHA-256')` | Nativo, confere com `sha256sum` | — |
 | OCR dos prints | Tesseract.js (português) no navegador | A imagem nunca sai do aparelho | OCR na nuvem (descartado: tira a imagem do aparelho) |
 | Relatório | pdf-lib no navegador + versão HTML acessível | pdf-lib não gera PDF com tags; o HTML cobre o leitor de tela | Impressão do navegador para PDF |
-| Orquestração | n8n self-hosted | Workflows visuais, bons para mostrar à banca | Rotas do Next.js chamando o Gemini direto |
-| Modelo | Gemini, plano pago (sem uso dos dados para treino) | Nós nativos no n8n; o plano gratuito pode usar os dados | Outro provedor com contrato sem retenção |
+| Orquestração | n8n self-hosted | Workflows visuais, bons para mostrar à banca | Rotas do Next.js chamando a API da Anthropic direto |
+| Modelo | Claude Opus 5.5 (`claude-opus-5-5`), pela API da Anthropic | Os termos comerciais da API não usam os dados para treino; saída estruturada garante o JSON | Outro provedor com contrato sem retenção |
 | Base jurídica | Markdown no repositório, enviado por tipo de caso no prompt | Base pequena (4 tipos): sem banco vetorial na demo | Qdrant + RAG, quando a base crescer |
 | Libras | VLibras (widget gov.br), **só nas telas sem dados do caso** | Exigência da LBI, gratuito. *Mudou porque o widget envia o texto selecionado a servidores do governo e dados de uso ao PostHog (EUA); ver "Mudanças após a pesquisa de acessibilidade"* | Vídeos gravados em Libras (RF48), que também funcionam offline |
 | Voz | **Whisper no aparelho** (WASM), com o texto editável antes de enviar | O áudio nunca sai do celular. *Mudou porque o reconhecimento do Chrome Android só funciona enviando o áudio a um servidor* | Web Speech API do Chrome com consentimento próprio (plano B, só com dados de teste) |
@@ -40,7 +40,7 @@ flowchart LR
     PX["Proxy Next.js<br/>esconde chaves, não grava"]
     N["n8n<br/>2 chat · 3 provas<br/>4 envio · 5 delegacia simulada"]
   end
-  GE["Gemini (plano pago)<br/>sem uso para treino"]
+  GE["Claude (Anthropic)<br/>sem uso para treino"]
   PC["Polícia Civil da UF<br/>só com convênio (real)"]
   T --> CA --> PX --> N
   N --> GE
@@ -96,17 +96,23 @@ Recomendação para a demo: chave não exportável por padrão e PIN como opcion
 
 ## IA e orquestração
 
-A triagem nunca depende só do modelo: regras fixas detectam os gatilhos, uma árvore de perguntas fixas garante o fluxo sem IA, e o Gemini só acolhe, classifica e explica com textos da base curada.
+A triagem nunca depende só do modelo: regras fixas detectam os gatilhos, uma árvore de perguntas fixas garante o fluxo sem IA, e o Claude só acolhe, classifica e explica com textos da base curada.
 
 **Camadas da triagem, da mais confiável para a menos:**
 
 1. **Regras por palavra-chave (no app e no n8n).** Uma lista de expressões para cada gatilho da RN04 (ameaça, menor, suicídio, prazo, agressor com acesso). Roda no navegador antes de qualquer chamada, então a tela de ajuda abre mesmo sem rede. Na dúvida, escala.
 2. **Árvore de perguntas fixas (RNF16).** Um JSON versionado com as perguntas, as opções e o tipo e a gravidade que cada caminho dá. É o primeiro item a implementar: a demo funciona inteira só com ela.
-3. **Gemini via n8n.** Melhora o acolhimento, entende relatos livres e escreve o resumo. Se a chamada falhar ou demorar mais de 8 s, o app volta para a árvore.
+3. **Claude via n8n.** Melhora o acolhimento, entende relatos livres e escreve o resumo. Se a chamada falhar ou demorar mais de 8 s, o app volta para a árvore.
 
-**n8n.** Self-hosted em Docker. Os nós usados já existem no n8n: Webhook, Code, AI Agent, Google Gemini Chat Model, Structured Output Parser, Information Extractor e Respond to Webhook. O workflow de chat devolve sempre o mesmo JSON: `resposta`, `tipos`, `gravidade`, `escalonar` e `fontes`.
+**n8n.** Self-hosted em Docker. Os nós usados já existem no n8n: Webhook, Code, HTTP Request (para a API da Anthropic) e Respond to Webhook. O workflow de chat devolve sempre o mesmo JSON: `resposta`, `tipos`, `gravidade`, `escalar` e `fontes`.
 
-**Gemini.** Use o plano pago da API do Gemini ou o Vertex AI: no plano gratuito, os termos do Google permitem usar o conteúdo para melhorar os produtos. Um modelo da linha Flash basta e responde rápido o suficiente para a RNF10 (primeira palavra em até 3 s). Conferir os termos vigentes antes do pitch.
+**Claude (Anthropic).** Modelo `claude-opus-5-5`, chamado pelo nó **HTTP Request** do n8n em `https://api.anthropic.com/v1/messages`. A chave da API fica numa credencial do n8n, e o pedido leva o header `anthropic-version: 2026-10-21`. Pelos termos comerciais da Anthropic, o que é enviado pela API não é usado para treinar modelos, e há retenção zero (ZDR) mediante acordo. Conferir os termos vigentes antes do pitch.
+
+- **Saída estruturada:** `output_config.format` com `type: "json_schema"` garante a resposta no JSON combinado. Não precisa de nó de parser.
+- **Velocidade:** `output_config.effort: "low"` no chat, para a primeira palavra sair rápido (RNF10). Nesse modelo o raciocínio não pode ser desligado; o esforço é o controle.
+- **Recusa:** em assunto sensível, o modelo pode recusar (`stop_reason: "refusal"`). O pedido usa `fallbacks: "default"` com o header `anthropic-beta: server-side-fallback-2026-07-01`, que tenta outro modelo. Se ainda vier recusa, o app volta para a árvore fixa.
+- **Não mandar `temperature`:** nessa versão da API, dá erro 400.
+- **Por que HTTP Request e não o nó de chat pronto:** ele deixa controlar todos os campos acima.
 
 **Base jurídica sem banco vetorial na demo.** A base cobre 4 tipos de caso e cabe com folga no contexto do modelo. O mais simples é o workflow carregar os Markdown do tipo detectado e colocá-los no prompt, com a instrução de responder só com eles e citar a fonte. Isso também reduz o risco de o modelo inventar artigo de lei.
 
@@ -210,14 +216,14 @@ A demo deve funcionar inteira sem IA e sem rede para as telas críticas. Por iss
 4. "Seus direitos", mitos e plano de ação, gerados da base jurídica em Markdown; service worker offline.
 5. Workflow 5 do n8n (delegacia simulada) e Docker Compose na VM.
 6. Provas com SHA-256, linha do tempo, Dexie cifrado, relatório em PDF e HTML, tela de aprovação e workflow 4.
-7. Chat com Gemini (workflow 2) por cima da árvore, com anonimização.
+7. Chat com o Claude (workflow 2) por cima da árvore, com anonimização.
 8. OCR e detecção de provas (workflow 3), voz, VLibras e testes com axe e leitor de tela.
 
 **Riscos técnicos:**
 
 | Risco | Impacto na demo | Mitigação |
 | --- | --- | --- |
-| Wi-Fi do evento cai ou a API do Gemini demora | Alto | Árvore fixa e gatilhos no aparelho; ensaiar a demo em modo avião para as telas críticas |
+| Wi-Fi do evento cai ou a API da Anthropic demora | Alto | Árvore fixa e gatilhos no aparelho; ensaiar a demo em modo avião para as telas críticas |
 | Gatilho não detectado pelo modelo | Alto | Regras por palavra-chave rodam antes do modelo; na dúvida, escala |
 | Modelo inventa artigo de lei | Alto | Base do tipo de caso no prompt e resposta limitada a ela, com fonte |
 | Tesseract.js lento ou impreciso no celular | Médio | Modelo de idioma em cache; prints de teste escolhidos antes; confirmação manual |
