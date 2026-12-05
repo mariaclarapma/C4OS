@@ -1,0 +1,83 @@
+# Escudo
+
+Atendimento digital para mulheres vítimas de violência digital: vazamento de imagens íntimas, deepfake, sextorsão e perseguição. O Escudo acolhe, explica em linguagem simples quais leis protegem a vítima e quais direitos ela tem, organiza as provas e encaminha para ajuda humana e para a Delegacia da Mulher.
+
+> **Status:** MVP de hackathon, em construção. O código ainda não foi iniciado; este repositório contém por enquanto a documentação técnica.
+
+> **Aviso:** o Escudo orienta e organiza. Ele não substitui advogada, Defensoria Pública nem polícia.
+
+## Em caso de risco imediato
+
+| Situação | Contato |
+| --- | --- |
+| Risco imediato | **190** (Polícia Militar) |
+| Violência contra a mulher | **180** (Central de Atendimento à Mulher) |
+| Risco de suicídio | **188** (CVV) |
+| Criança ou adolescente envolvido | **Disque 100**, Conselho Tutelar |
+| Crimes na internet | [SaferNet Brasil](https://www.safernet.org.br) |
+
+## O que o MVP faz
+
+1. **Acolhe:** conversa sem julgamento, por texto, voz ou Libras, que entende o caso e mede a gravidade.
+2. **Explica a lei e os direitos:** diz se o que aconteceu é crime, qual lei se aplica e o que ela pode exigir.
+3. **Orienta o próximo passo:** plano de ação, pedidos de remoção por plataforma e relatório de provas.
+4. **Encaminha para pessoas:** nos casos graves, leva na hora a 190, 180, SaferNet, DEAM, CVV, Conselho Tutelar ou Disque 100.
+5. **Educa:** página pública sobre o problema e cartilha acessível.
+
+## Princípios
+
+- **As provas não saem do celular.** Hash SHA-256, OCR e PDF são feitos no aparelho. O caso fica guardado só no navegador, cifrado (AES-GCM).
+- **Nada sem aprovação.** Nenhum pedido, denúncia ou mensagem sai sem a usuária ver o texto e tocar em "Aprovar".
+- **O servidor não grava dados do caso.** Ele só repassa texto anonimizado ao modelo de IA e o relatório aprovado à delegacia.
+- **Acessível de ponta a ponta.** WCAG 2.2 AA, VLibras, voz, leitor de tela e teclado.
+- **Segurança da usuária.** Saída rápida (botão fixo ou Esc duas vezes), nome e ícone neutros na instalação e "apagar tudo".
+- **Imagens de menores nunca são processadas nem guardadas.** O fluxo de menor encaminha para Take It Down, Conselho Tutelar, Disque 100 e SaferNet.
+
+## Stack
+
+| Camada | Tecnologia |
+| --- | --- |
+| App | Next.js (App Router) + Tailwind, como PWA |
+| Dados no aparelho | IndexedDB (Dexie) + WebCrypto |
+| Provas | Tesseract.js (OCR) e pdf-lib, no navegador |
+| Orquestração de IA | n8n self-hosted |
+| Modelo | Google Gemini (plano pago, sem uso dos dados para treino) |
+| Acessibilidade | VLibras, Web Speech API, axe-core |
+| Infra | 1 VM com Docker Compose + Caddy (HTTPS) |
+
+Os detalhes, alternativas e riscos de cada escolha estão em [TECNOLOGIAS.md](TECNOLOGIAS.md).
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+  subgraph Celular["Celular (PWA)"]
+    T["Telas, saída rápida,<br/>gatilhos e árvore fixa"]
+    P["Provas e caso cifrado<br/>OCR, SHA-256, PDF"]
+  end
+  subgraph VM["VM (Docker Compose)"]
+    CA["Caddy (HTTPS)"] --> PX["Proxy Next.js"] --> N["n8n"]
+  end
+  T --> CA
+  N --> GE["Gemini"]
+  N -.-> PC["Polícia Civil<br/>(só com convênio)"]
+```
+
+Na demo, a delegacia é simulada por um workflow do n8n (`POST /v1/denuncias`), com o mesmo contrato que um convênio real usaria.
+
+## Ordem de implementação da demo
+
+1. Esqueleto Next.js com PWA, saída rápida e botão de ajuda em todas as telas
+2. Tela de ajuda imediata e gatilhos de escalonamento
+3. Triagem por árvore de perguntas fixas
+4. "Seus direitos", mitos e plano de ação, com funcionamento offline
+5. Workflow do n8n da delegacia simulada
+6. Provas, linha do tempo, relatório e envio à delegacia com aprovação
+7. Chat com Gemini
+8. OCR, voz, VLibras e testes de acessibilidade
+
+## Base legal
+
+O produto se apoia principalmente no Decreto 12.976/2026 (remoção de conteúdo íntimo em até 2 horas após a notificação), no Marco Civil da Internet (art. 21), no Código Penal (arts. 147-A, 147-B, 158, 216-B e 218-C), na Lei 15.123/2025, no ECA e no ECA Digital (Lei 15.211/2025), na Lei Maria da Penha, na LGPD e na LBI.
+
+Toda informação jurídica mostrada no app traz a fonte e a data de conferência. As normas devem ser revisadas no [Planalto](https://www.planalto.gov.br) antes de cada versão.
