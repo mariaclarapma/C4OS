@@ -5,7 +5,7 @@ Código compartilhado entre as telas e as rotas de API. Não depende de nenhuma 
 | Arquivo | O que faz |
 | --- | --- |
 | [gatilhos.ts](gatilhos.ts) | `detectarGatilhos(texto)` devolve os gatilhos da RN04 presentes no texto (`ameaca`, `acesso`, `menor`, `suicidio`, `prazo`). Lista vazia: nenhum |
-| [anonimizar.ts](anonimizar.ts) | `anonimizar(texto, nomes)` troca e-mail, link, @perfil, CPF, telefone e nomes por marcadores antes de mandar texto ao Claude (RNF03) |
+| [anonimizar.ts](anonimizar.ts) | `anonimizar(texto, nomes)` troca e-mail, link, @perfil, CPF, telefone e nomes por marcadores antes de mandar texto ao Claude (RNF03). `extrairContatos(texto)` tira os @perfis e links do print **antes** de anonimizar, para guardar como prova no aparelho |
 
 ## Como usar
 

@@ -1,0 +1,209 @@
+{
+  "name": "04 - Envio à delegacia",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "envio-delegacia",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "7d1c0a52-1e0b-4c55-9a0e-000400000001",
+      "name": "POST /envio-delegacia",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "7d1c0a52-1e0b-4c55-9a0e-000400000002",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "liva-app-auth",
+          "name": "LIVA app (Header Auth)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Workflow 4: confere a denúncia antes de repassar à delegacia. Não grava nada.\nconst UFS = [\"AC\",\"AL\",\"AP\",\"AM\",\"BA\",\"CE\",\"DF\",\"ES\",\"GO\",\"MA\",\"MT\",\"MS\",\"MG\",\"PA\",\"PB\",\"PR\",\"PE\",\"PI\",\"RJ\",\"RN\",\"RS\",\"RO\",\"RR\",\"SC\",\"SP\",\"SE\",\"TO\"];\nconst TIPOS = [\"vazamento\", \"deepfake\", \"sextorsao\", \"perseguicao\"];\nconst b = $input.first().json.body || {};\n\nconst erros = [];\nif (!UFS.includes(b.uf)) erros.push(\"uf: use a sigla de um estado, por exemplo DF\");\nif (!Array.isArray(b.tipo_violencia) || b.tipo_violencia.length === 0 || !b.tipo_violencia.every(t => TIPOS.includes(t)))\n  erros.push(\"tipo_violencia: lista com vazamento, deepfake, sextorsao ou perseguicao\");\nif (!b.consentimento || !b.consentimento.aprovado_em) erros.push(\"consentimento.aprovado_em: obrigatório (RN18)\");\n\nreturn [{ json: { valido: erros.length === 0, erros, denuncia: b } }];\n"
+      },
+      "id": "7d1c0a52-1e0b-4c55-9a0e-000400000003",
+      "name": "Valida denúncia",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "7d1c0a52-1e0b-4c55-9a0e-000400000004",
+              "leftValue": "={{ $json.valido }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7d1c0a52-1e0b-4c55-9a0e-000400000005",
+      "name": "Válida?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5678/webhook/v1/denuncias",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": false,
+        "headerParameters": {
+          "parameters": []
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.denuncia) }}",
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "7d1c0a52-1e0b-4c55-9a0e-000400000006",
+      "name": "Delegacia",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        -100
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "liva-delegacia-auth",
+          "name": "LIVA delegacia (Header Auth)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.body }}",
+        "options": {
+          "responseCode": "={{ $json.statusCode }}"
+        }
+      },
+      "id": "7d1c0a52-1e0b-4c55-9a0e-000400000007",
+      "name": "Responde protocolo",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"erro\": \"dados_invalidos\", \"detalhes\": $json.erros } }}",
+        "options": {
+          "responseCode": "400"
+        }
+      },
+      "id": "7d1c0a52-1e0b-4c55-9a0e-000400000008",
+      "name": "Responde erro",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        100
+      ]
+    }
+  ],
+  "connections": {
+    "POST /envio-delegacia": {
+      "main": [
+        [
+          {
+            "node": "Valida denúncia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valida denúncia": {
+      "main": [
+        [
+          {
+            "node": "Válida?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Válida?": {
+      "main": [
+        [
+          {
+            "node": "Delegacia",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Responde erro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Delegacia": {
+      "main": [
+        [
+          {
+            "node": "Responde protocolo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  },
+  "active": false,
+  "pinData": {}
+}

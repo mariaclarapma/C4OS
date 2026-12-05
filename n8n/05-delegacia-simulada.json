@@ -9,7 +9,7 @@
         "responseMode": "responseNode",
         "options": {}
       },
-      "id": "7d1c0a52-1e0b-4c55-9a0e-000000000001",
+      "id": "7d1c0a52-1e0b-4c55-9a0e-000500000001",
       "name": "POST /v1/denuncias",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -17,7 +17,7 @@
         0,
         0
       ],
-      "webhookId": "7d1c0a52-1e0b-4c55-9a0e-0000000000a1",
+      "webhookId": "7d1c0a52-1e0b-4c55-9a0e-000500000002",
       "credentials": {
         "httpHeaderAuth": {
           "id": "liva-delegacia-auth",
@@ -29,12 +29,12 @@
       "parameters": {
         "jsCode": "// Delegacia simulada: valida a denúncia e gera o protocolo. Não grava nada (RN12).\nconst UFS = [\"AC\",\"AL\",\"AP\",\"AM\",\"BA\",\"CE\",\"DF\",\"ES\",\"GO\",\"MA\",\"MT\",\"MS\",\"MG\",\"PA\",\"PB\",\"PR\",\"PE\",\"PI\",\"RJ\",\"RN\",\"RS\",\"RO\",\"RR\",\"SC\",\"SP\",\"SE\",\"TO\"];\nconst TIPOS = [\"vazamento\", \"deepfake\", \"sextorsao\", \"perseguicao\"];\nconst b = $input.first().json.body || {};\n\nconst erros = [];\nif (!UFS.includes(b.uf)) erros.push(\"uf: use a sigla de um estado, por exemplo DF\");\nif (!Array.isArray(b.tipo_violencia) || b.tipo_violencia.length === 0 || !b.tipo_violencia.every(t => TIPOS.includes(t)))\n  erros.push(\"tipo_violencia: lista com vazamento, deepfake, sextorsao ou perseguicao\");\nif (!b.consentimento || !b.consentimento.aprovado_em) erros.push(\"consentimento.aprovado_em: obrigatório (RN18)\");\nif (erros.length) return [{ json: { statusCode: 400, body: { erro: \"dados_invalidos\", detalhes: erros } } }];\n\n// Data de Brasília no formato AAAAMMDD\nconst hoje = new Intl.DateTimeFormat(\"en-CA\", { timeZone: \"America/Sao_Paulo\", year: \"numeric\", month: \"2-digit\", day: \"2-digit\" })\n  .format(new Date()).replace(/-/g, \"\");\n// Sufixo sem caracteres que se confundem (0, O, 1, I)\nconst LETRAS = \"ABCDEFGHJKLMNPQRSTUVWXYZ23456789\";\nlet sufixo = \"\";\nfor (let i = 0; i < 4; i++) sufixo += LETRAS[Math.floor(Math.random() * LETRAS.length)];\n\nreturn [{ json: { statusCode: 201, body: { protocolo: `DEAM-${b.uf}-${hoje}-${sufixo}`, status: \"recebida\", recebida_em: new Date().toISOString() } } }];\n"
       },
-      "id": "7d1c0a52-1e0b-4c55-9a0e-000000000002",
+      "id": "7d1c0a52-1e0b-4c55-9a0e-000500000003",
       "name": "Valida e gera protocolo",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        240,
+        220,
         0
       ]
     },
@@ -46,12 +46,12 @@
           "responseCode": "={{ $json.statusCode }}"
         }
       },
-      "id": "7d1c0a52-1e0b-4c55-9a0e-000000000003",
+      "id": "7d1c0a52-1e0b-4c55-9a0e-000500000004",
       "name": "Responde POST",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        480,
+        440,
         0
       ]
     },
@@ -63,7 +63,7 @@
         "responseMode": "responseNode",
         "options": {}
       },
-      "id": "7d1c0a52-1e0b-4c55-9a0e-000000000004",
+      "id": "7d1c0a52-1e0b-4c55-9a0e-000500000005",
       "name": "GET /v1/denuncias/:protocolo",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -71,7 +71,7 @@
         0,
         220
       ],
-      "webhookId": "7d1c0a52-1e0b-4c55-9a0e-0000000000a2",
+      "webhookId": "7d1c0a52-1e0b-4c55-9a0e-000500000006",
       "credentials": {
         "httpHeaderAuth": {
           "id": "liva-delegacia-auth",
@@ -83,12 +83,12 @@
       "parameters": {
         "jsCode": "// Consulta de status sem banco: tudo sai do próprio protocolo.\nconst protocolo = String(($input.first().json.params || {}).protocolo || \"\").toUpperCase();\nconst m = protocolo.match(/^DEAM-([A-Z]{2})-(\\d{8})-([A-HJ-NP-Z2-9]{4})$/);\nif (!m) return [{ json: { statusCode: 404, body: { erro: \"protocolo_nao_encontrado\" } } }];\n\nconst hoje = new Intl.DateTimeFormat(\"en-CA\", { timeZone: \"America/Sao_Paulo\", year: \"numeric\", month: \"2-digit\", day: \"2-digit\" })\n  .format(new Date()).replace(/-/g, \"\");\n// No dia do envio: recebida. A partir do dia seguinte: em_analise.\nconst status = m[2] < hoje ? \"em_analise\" : \"recebida\";\nreturn [{ json: { statusCode: 200, body: { protocolo, status } } }];\n"
       },
-      "id": "7d1c0a52-1e0b-4c55-9a0e-000000000005",
+      "id": "7d1c0a52-1e0b-4c55-9a0e-000500000007",
       "name": "Calcula status",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        240,
+        220,
         220
       ]
     },
@@ -100,12 +100,12 @@
           "responseCode": "={{ $json.statusCode }}"
         }
       },
-      "id": "7d1c0a52-1e0b-4c55-9a0e-000000000006",
+      "id": "7d1c0a52-1e0b-4c55-9a0e-000500000008",
       "name": "Responde GET",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        480,
+        440,
         220
       ]
     }

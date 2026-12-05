@@ -11,7 +11,7 @@ const NOME_COMPLETO = `${NOME}(?:\\s+(?:d[aeo]s?\\s+)?${NOME})*`;
 const REGRAS: Array<[RegExp, string]> = [
   // e-mail antes do @perfil, porque o e-mail também tem @
   [/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, "[EMAIL]"],
-  [/\b(?:https?:\/\/|www\.)\S+/gi, "[LINK]"],
+  [/\b(?:https?:\/\/|www\.)\S+?(?=[.,;:!?)]*(?:\s|$))/gi, "[LINK]"],
   [/(^|[^\w@])@[\w.]{2,30}/g, "$1[PERFIL]"],
   [/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/g, "[CPF]"],
   // telefone com ou sem +55, DDD, nono dígito, traço ou espaço
@@ -19,6 +19,18 @@ const REGRAS: Array<[RegExp, string]> = [
   // nome logo depois de uma apresentação
   [new RegExp(`\\b(me chamo|meu nome é|meu nome e|se chama|chamad[oa]|sou a|sou o)\\s+${NOME_COMPLETO}`, "giu"), "$1 [NOME]"],
 ];
+
+/**
+ * Tira do texto do print os @perfis e links, no aparelho, ANTES de anonimizar.
+ * Eles são prova (perfil do agressor, link do post) e entram na linha do tempo,
+ * mas não vão para a IA.
+ */
+export function extrairContatos(texto: string): { perfis: string[]; links: string[] } {
+  const semEmail = texto.replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g, " ");
+  const links = [...new Set(semEmail.match(/\b(?:https?:\/\/|www\.)\S+?(?=[.,;:!?)]*(?:\s|$))/gi) ?? [])];
+  const perfis = [...new Set([...semEmail.matchAll(/(?:^|[^\w@])(@[\w.]{2,30})/g)].map((m) => m[1].replace(/\.+$/, "")))];
+  return { perfis, links };
+}
 
 function escapar(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

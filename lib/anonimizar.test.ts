@@ -1,6 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { anonimizar } from "./anonimizar.ts";
+import { anonimizar, extrairContatos } from "./anonimizar.ts";
+
+test("extrairContatos pega perfis e links, sem repetir e sem e-mail", () => {
+  const texto = "Oi, aqui é @perfil_falso. Veja https://x.com/abc e www.site.com.br/p. Fala com @perfil_falso ou ana@gmail.com";
+  assert.deepEqual(extrairContatos(texto), {
+    perfis: ["@perfil_falso"],
+    links: ["https://x.com/abc", "www.site.com.br/p"],
+  });
+});
 
 const casos: Array<[string, string, string[]?]> = [
   ["Meu e-mail é ana.souza@gmail.com", "Meu e-mail é [EMAIL]"],
@@ -14,6 +22,7 @@ const casos: Array<[string, string, string[]?]> = [
   ["O agressor se chama Carlos Eduardo", "O agressor se chama [NOME]"],
   ["O Rafael postou minhas fotos", "O [NOME] postou minhas fotos", ["Rafael"]],
   ["rafael disse que vai postar", "[NOME] disse que vai postar", ["Rafael"]],
+  ["Veja www.site.com/post. Depois me diz", "Veja [LINK]. Depois me diz"],
   ["Exige um Pix em 24 horas", "Exige um Pix em 24 horas"],
   ["Aconteceu em 05/12/2026 entre 2024 e 2025", "Aconteceu em 05/12/2026 entre 2024 e 2025"],
   ["Ele tem 3 prints e mandou para 15 pessoas", "Ele tem 3 prints e mandou para 15 pessoas"],

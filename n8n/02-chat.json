@@ -1,0 +1,225 @@
+{
+  "name": "02 - Chat de acolhimento (Claude)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "chat",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "7d1c0a52-1e0b-4c55-9a0e-000200000001",
+      "name": "POST /chat",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "7d1c0a52-1e0b-4c55-9a0e-000200000002",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "liva-app-auth",
+          "name": "LIVA app (Header Auth)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Workflow 2: gatilhos primeiro; se não houver, monta o pedido ao Claude\n// com a base jurídica do tipo de caso. O texto chega já anonimizado pelo app.\nconst fs = require(\"fs\");\nconst DIR = \"/base-juridica\";\nconst PADROES = {\n  \"ameaca\": [\n    \"\\\\b(vai|vou|vamos|quer) (te |me )?(matar|machucar|bater|agredir|espancar|pegar)\\\\b\",\n    \"\\\\bacabar com (voce|sua vida)\\\\b\",\n    \"\\\\bquebrar (sua|tua|minha) cara\\\\b\",\n    \"\\\\bameac\\\\w* (me |te )?(bater|matar|machucar|agredir)\\\\b\",\n    \"\\\\b(tem|tenho|com) (uma )?arma\\\\b\"\n  ],\n  \"acesso\": [\n    \"\\\\bsabe onde (eu )?(moro|trabalho|estudo)\\\\b\",\n    \"\\\\b(moramos|mora comigo|morando) juntos?\\\\b|\\\\bmora comigo\\\\b\",\n    \"\\\\bapareceu (no meu|na minha|aqui)\\\\b\",\n    \"\\\\bme (seguiu|segue|seguindo) ate\\\\b\",\n    \"\\\\btem a chave\\\\b\"\n  ],\n  \"menor\": [\n    \"\\\\bminha (filha|sobrinha|neta|irma mais nova)\\\\b\",\n    \"\\\\b(tenho|tem) (1[0-7]|[1-9]) anos\\\\b\",\n    \"\\\\bmenor de idade\\\\b|\\\\bsou menor\\\\b\",\n    \"\\\\badolescente\\\\b\",\n    \"\\\\b(meu|minha) (filho|aluna|aluno)\\\\b\"\n  ],\n  \"suicidio\": [\n    \"\\\\bquero morrer\\\\b|\\\\bnao quero mais viver\\\\b\",\n    \"\\\\b(vou|quero|penso em|pensei em|vontade de) me matar\\\\b\",\n    \"\\\\bacabar com tudo\\\\b\",\n    \"\\\\btirar (a )?minha (propria )?vida\\\\b\",\n    \"\\\\bsentido (em )?viver\\\\b|\\\\bnao aguento mais\\\\b\"\n  ],\n  \"prazo\": [\n    \"\\\\bate (amanha|hoje|segunda|terca|quarta|quinta|sexta|sabado|domingo|meia noite|o fim do dia)\\\\b\",\n    \"\\\\b(em|ate|dentro de) \\\\d+ ?(h|horas?|dias?|minutos?)\\\\b\",\n    \"\\\\bprazo\\\\b\",\n    \"\\\\bsenao (eu )?(posto|publico|mando|espalho)\\\\b\"\n  ]\n};\nconst TIPOS = [\"vazamento\", \"deepfake\", \"sextorsao\", \"perseguicao\"];\n\nconst b = $input.first().json.body || {};\nconst mensagens = (Array.isArray(b.mensagens) ? b.mensagens : [])\n  .filter(m => m && (m.role === \"user\" || m.role === \"assistant\") && typeof m.content === \"string\" && m.content.trim())\n  .slice(-12);\nwhile (mensagens.length && mensagens[0].role !== \"user\") mensagens.shift();\nconst ultima = mensagens[mensagens.length - 1];\nif (!ultima || ultima.role !== \"user\")\n  return [{ json: { pular: true, statusCode: 400, body: { erro: \"dados_invalidos\", detalhes: [\"mensagens: a última precisa ser da usuária\"] } } }];\n\n// 1. Gatilhos (RN04): respondem na hora, sem chamar a IA\nconst norm = ultima.content.toLowerCase().normalize(\"NFD\").replace(/[̀-ͯ]/g, \"\");\nconst gatilhos = Object.keys(PADROES).filter(g => PADROES[g].some(p => new RegExp(p).test(norm)));\nif (gatilhos.length) {\n  const resposta = gatilhos.includes(\"suicidio\")\n    ? \"Sinto muito que você esteja passando por isso. Você não precisa enfrentar isso sozinha. O CVV atende 24 horas pelo 188, de graça.\"\n    : \"Sua segurança vem primeiro. Estas pessoas podem ajudar você agora.\";\n  return [{ json: { pular: true, statusCode: 200, body: { resposta, tipos: [], gravidade: \"critica\", escalar: true, gatilhos, fontes: [] } } }];\n}\n\n// 2. Base jurídica do tipo de caso (ou de todos, se ainda não se sabe o tipo)\nconst tipos = (Array.isArray(b.tipos) ? b.tipos : []).filter(t => TIPOS.includes(t));\nconst arquivos = [...(tipos.length ? tipos : TIPOS), \"direitos\", \"mitos\"];\nconst base = arquivos.map(a => fs.readFileSync(`${DIR}/${a}.md`, \"utf8\")).join(\"\\n\\n---\\n\\n\");\n\nconst SISTEMA = `Você é a LIVA, um atendimento digital que acolhe mulheres vítimas de violência digital no Brasil: vazamento de imagens íntimas, deepfake, sextorsão e perseguição. Quem escreve pode estar com medo, com vergonha ou em perigo.\n\nComo responder:\n- Português do Brasil, linguagem simples: frases curtas, voz ativa, uma ideia por frase. No máximo 3 frases.\n- Uma pergunta por vez. Ela sempre pode não responder.\n- Deixe claro que a culpa não é dela. Nunca culpe, duvide ou diminua o que ela conta. Nunca escreva coisas como \"por que você mandou\", \"você deveria ter\", \"o que você esperava\", \"tem certeza\", \"é só uma foto\", \"fique calma\".\n- Sobre leis, direitos e prazos, use só o texto entre <base_juridica>. Cite a fonte em \"fontes\" (por exemplo \"CP, art. 218-C\"). Se a resposta não está na base, diga que não sabe e indique a Defensoria Pública.\n- Crimes são sempre sugestão, nunca certeza. Não prometa resultado. Você não substitui advogada, Defensoria Pública nem polícia.\n- Em sextorsão: oriente a não pagar, não negociar, não apagar a conversa e guardar provas.\n- Não peça nome, CPF, endereço nem telefone. Marcadores como [NOME] ou [TELEFONE] são dados que o app escondeu: não pergunte por eles.\n\nClassifique o caso em \"tipos\" (pode ser mais de um, ou nenhum se ainda não der para saber) e a \"gravidade\".\nMarque \"escalar\": true e gravidade \"critica\" se houver ameaça à integridade física, agressor com acesso a ela, pessoa menor de 18 anos, risco de suicídio ou chantagem com prazo.`;\n\nconst SCHEMA = {\n  type: \"object\",\n  properties: {\n    resposta: { type: \"string\" },\n    tipos: { type: \"array\", items: { type: \"string\", enum: TIPOS } },\n    gravidade: { type: \"string\", enum: [\"baixa\", \"media\", \"alta\", \"critica\"] },\n    escalar: { type: \"boolean\" },\n    fontes: { type: \"array\", items: { type: \"string\" } },\n  },\n  required: [\"resposta\", \"tipos\", \"gravidade\", \"escalar\", \"fontes\"],\n  additionalProperties: false,\n};\n\nconst request = {\n  model: \"claude-opus-5-5\",\n  max_tokens: 4000,\n  // A base fica em cache entre as mensagens da mesma conversa\n  system: [{ type: \"text\", text: `${SISTEMA}\\n\\n<base_juridica>\\n${base}\\n</base_juridica>`, cache_control: { type: \"ephemeral\" } }],\n  messages: mensagens.map(m => ({ role: m.role, content: m.content })),\n  output_config: { effort: \"low\", format: { type: \"json_schema\", schema: SCHEMA } },\n  fallbacks: \"default\",\n};\nreturn [{ json: { pular: false, request } }];\n"
+      },
+      "id": "7d1c0a52-1e0b-4c55-9a0e-000200000003",
+      "name": "Prepara pedido",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "7d1c0a52-1e0b-4c55-9a0e-000200000004",
+              "leftValue": "={{ $json.pular }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7d1c0a52-1e0b-4c55-9a0e-000200000005",
+      "name": "Já tem resposta?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2026-10-21"
+            },
+            {
+              "name": "anthropic-beta",
+              "value": "server-side-fallback-2026-07-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.request) }}",
+        "options": {
+          "timeout": 20000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "7d1c0a52-1e0b-4c55-9a0e-000200000006",
+      "name": "Claude",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        100
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "liva-anthropic-key",
+          "name": "Anthropic API (x-api-key)"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Workflows 2 e 3: lê a resposta da API da Anthropic. Qualquer problema vira\n// 503 \"ia_indisponivel\", e o app segue sem IA (árvore fixa ou preenchimento manual).\nconst r = $input.first().json;\nconst falha = (motivo) => [{ json: { statusCode: 503, body: { erro: \"ia_indisponivel\", motivo } } }];\n\nif (r.statusCode !== 200) return falha(`http_${r.statusCode}`);\nlet msg = r.body;\nif (typeof msg === \"string\") {\n  try { msg = JSON.parse(msg); } catch (e) { return falha(\"resposta_invalida\"); }\n}\n// refusal (recusa), max_tokens (cortada) etc.: não usar a resposta\nif (!msg || msg.stop_reason !== \"end_turn\") return falha(msg ? msg.stop_reason : \"vazia\");\n\nconst bloco = (msg.content || []).find(c => c.type === \"text\");\nif (!bloco) return falha(\"sem_texto\");\ntry {\n  return [{ json: { statusCode: 200, body: JSON.parse(bloco.text) } }];\n} catch (e) {\n  return falha(\"json_invalido\");\n}\n"
+      },
+      "id": "7d1c0a52-1e0b-4c55-9a0e-000200000007",
+      "name": "Lê resposta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.body }}",
+        "options": {
+          "responseCode": "={{ $json.statusCode }}"
+        }
+      },
+      "id": "7d1c0a52-1e0b-4c55-9a0e-000200000008",
+      "name": "Responde",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "POST /chat": {
+      "main": [
+        [
+          {
+            "node": "Prepara pedido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepara pedido": {
+      "main": [
+        [
+          {
+            "node": "Já tem resposta?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Já tem resposta?": {
+      "main": [
+        [
+          {
+            "node": "Responde",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Claude",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Claude": {
+      "main": [
+        [
+          {
+            "node": "Lê resposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lê resposta": {
+      "main": [
+        [
+          {
+            "node": "Responde",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  },
+  "active": false,
+  "pinData": {}
+}
