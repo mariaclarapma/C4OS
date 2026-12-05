@@ -1,10 +1,10 @@
 # LIVA
 
-Atendimento digital para mulheres vítimas de violência digital: vazamento de imagens íntimas, deepfake, sextorsão e perseguição. O Escudo acolhe, explica em linguagem simples quais leis protegem a vítima e quais direitos ela tem, organiza as provas e encaminha para ajuda humana e para a Delegacia da Mulher.
+Atendimento digital para mulheres vítimas de violência digital: vazamento de imagens íntimas, deepfake, sextorsão e perseguição. A LIVA acolhe, explica em linguagem simples quais leis protegem a vítima e quais direitos ela tem, organiza as provas e encaminha para ajuda humana e para a Delegacia da Mulher.
 
 > **Status:** MVP de hackathon, em construção. O código ainda não foi iniciado; este repositório contém por enquanto a documentação técnica.
 
-> **Aviso:** o Escudo orienta e organiza. Ele não substitui advogada, Defensoria Pública nem polícia.
+> **Aviso:** a LIVA orienta e organiza. Ela não substitui advogada, Defensoria Pública nem polícia.
 
 ## Em caso de risco imediato
 
@@ -81,3 +81,11 @@ Na demo, a delegacia é simulada por um workflow do n8n (`POST /v1/denuncias`), 
 O produto se apoia principalmente no Decreto 12.976/2026 (remoção de conteúdo íntimo em até 2 horas após a notificação), no Marco Civil da Internet (art. 21), no Código Penal (arts. 147-A, 147-B, 158, 216-B e 218-C), na Lei 15.123/2025, no ECA e no ECA Digital (Lei 15.211/2025), na Lei Maria da Penha, na LGPD e na LBI.
 
 Toda informação jurídica mostrada no app traz a fonte e a data de conferência. As normas devem ser revisadas no [Planalto](https://www.planalto.gov.br) antes de cada versão.
+
+## Documentação
+
+O índice completo, por área e por pessoa, está em [docs/README.md](docs/README.md).
+
+- [docs/requisitos.md](docs/requisitos.md): o que a demo faz
+- [TECNOLOGIAS.md](TECNOLOGIAS.md): como ela é construída
+- [docs/base-juridica/](docs/base-juridica/): o texto jurídico que o app mostra

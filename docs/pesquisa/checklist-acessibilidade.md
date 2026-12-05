@@ -219,9 +219,9 @@ Marque ✅ / ❌ e anote o que o leitor falou. **Falha** = a Joana não consegui
 | 4 | **Ajuda imediata**: abrir e percorrer | 190, 180, 188 lidos com nome completo ("Ligar 190, Polícia Militar"). Nunca disca sozinho | ☐ |
 | 5 | **Triagem**: responder a primeira pergunta `[...]` | O leitor lê a **pergunta** (legend) e depois cada opção com "botão de opção, 1 de N". Ao avançar, anuncia o novo título | ☐ |
 | 6 | Triagem: voltar uma etapa | Dá para voltar; foco vai ao título | ☐ |
-| 7 | **Chat**: escrever e enviar uma mensagem sem gatilho `[ex.: "alguém tem meu vídeo íntimo"]` | Foco continua na caixa de texto. Resposta do Escudo é **lida uma vez**, com "Escudo:" na frente. Não relê a mensagem dela em dobro | ☐ |
+| 7 | **Chat**: escrever e enviar uma mensagem sem gatilho `[ex.: "alguém tem meu vídeo íntimo"]` | Foco continua na caixa de texto. Resposta da LIVA é **lida uma vez**, com "LIVA:" na frente. Não relê a mensagem dela em dobro | ☐ |
 | 8 | Chat: enviar mensagem com **gatilho de risco** `[ex.: ameaça]` | Aviso curto é lido **imediatamente**. Leva à ajuda imediata sem prender o foco | ☐ |
-| 9 | Chat: aguardar resposta lenta | Um único "Escudo está preparando a resposta". Sem repetir a cada segundo | ☐ |
+| 9 | Chat: aguardar resposta lenta | Um único "LIVA está preparando a resposta". Sem repetir a cada segundo | ☐ |
 | 10 | Chat: desligar a rede e enviar | Mensagem de erro lida e a árvore de perguntas continua | ☐ |
 | 11 | **Voz**: abrir o consentimento | Foco entra na janela; lê o texto inteiro; Esc fecha e o foco volta | ☐ |
 | 12 | Voz: ligar e desligar o microfone | Anuncia "Ouvindo" e "Parei de ouvir". O app **não** fala em voz alta sozinho por cima do leitor | ☐ |
@@ -267,12 +267,12 @@ Marque ✅ / ❌ e anote o que o leitor falou. **Falha** = a Joana não consegui
   <div role="log" aria-label="Mensagens da conversa">
     <!-- cada mensagem nova é ADICIONADA aqui; nada é reescrito -->
     <article>
-      <h3 class="sr-only">Escudo</h3>   <!-- ou: <span class="sr-only">Escudo disse:</span> -->
+      <h3 class="sr-only">LIVA</h3>   <!-- ou: <span class="sr-only">LIVA disse:</span> -->
       <p>Sinto muito que isso esteja acontecendo. Você não está sozinha.</p>
     </article>
   </div>
 
-  <div role="status" class="sr-only"><!-- "Escudo está preparando a resposta" --></div>
+  <div role="status" class="sr-only"><!-- "LIVA está preparando a resposta" --></div>
 
   <form>
     <label for="msg">Escreva sua mensagem</label>
@@ -286,9 +286,9 @@ Regras:
 
 1. **A região do chat existe desde o carregamento** (`role="log"` no HTML inicial) e nunca é desmontada nem recriada. Se a região aparecer junto com a primeira mensagem, o leitor pode não anunciá-la. O MDN recomenda a região vazia e depois atualizada.
 2. **Cada mensagem nova é adicionada**, nunca o texto antigo reescrito. Reescrever a lista inteira faz o leitor ler tudo de novo.
-3. **Diga quem falou.** Texto escondido só para leitor de tela (`sr-only`) com "Escudo:" na frente da resposta. A mensagem da própria usuária fica sem prefixo, ou "Você:".
+3. **Diga quem falou.** Texto escondido só para leitor de tela (`sr-only`) com "LIVA:" na frente da resposta. A mensagem da própria usuária fica sem prefixo, ou "Você:".
 4. **Mensagem completa de uma vez.** O n8n devolve o JSON pronto (`resposta`, `tipos`…), então não há texto chegando palavra por palavra. Se um dia houver *streaming*, marque `aria-busy="true"` até terminar, para não picotar a leitura.
-5. **"Carregando" com `role="status"`:** uma frase só, "Escudo está preparando a resposta", que **some** quando a resposta chega. Nada de pontinhos animados lidos em loop.
+5. **"Carregando" com `role="status"`:** uma frase só, "LIVA está preparando a resposta", que **some** quando a resposta chega. Nada de pontinhos animados lidos em loop.
 6. **Gatilho de risco (RN04): `role="alert"` com uma frase curta**, inserida depois do carregamento, e **levar à tela de ajuda com o foco no `<h1>` dela**. Evite os dois ao mesmo tempo com texto longo: o leitor falaria duas vezes. **Isso não foi testado com leitor real**; o passo 8 do roteiro valida.
 7. **Erro de envio ou de rede:** `role="alert"` curto ("Não consegui enviar. Sua mensagem continua aqui. Tente de novo.") e a mensagem **não some** da caixa.
 8. **Não roubar o foco.** Depois de enviar, o foco fica na caixa de texto. Limpar a caixa não pode anunciar nada.
@@ -299,10 +299,10 @@ Regras:
 
 ### O que ainda é dúvida (testar)
 
-- **Eco da própria mensagem:** dentro de um `role="log"`, o leitor tende a ler também a mensagem que a usuária acabou de enviar. É redundante, mas inofensivo. **Não há atributo confiável para excluir um item** de uma região viva, então a alternativa seria uma região escondida separada só para as respostas do Escudo. Comece pela solução simples e confira nos passos 7 de NVDA e TalkBack; só complique se o eco atrapalhar.
+- **Eco da própria mensagem:** dentro de um `role="log"`, o leitor tende a ler também a mensagem que a usuária acabou de enviar. É redundante, mas inofensivo. **Não há atributo confiável para excluir um item** de uma região viva, então a alternativa seria uma região escondida separada só para as respostas da LIVA. Comece pela solução simples e confira nos passos 7 de NVDA e TalkBack; só complique se o eco atrapalhar.
 - **Diferença NVDA × TalkBack:** regiões vivas se comportam de modo diferente entre eles e entre navegadores. O que vale é o resultado do roteiro, não a teoria.
 
-## Pontos de atenção do Escudo (conflitos entre segurança e acessibilidade)
+## Pontos de atenção da LIVA (conflitos entre segurança e acessibilidade)
 
 1. **Esc duas vezes × NVDA.** O NVDA usa `Esc` para **sair do modo foco** (conferido no guia dele). Uma usuária de NVDA pode apertar `Esc` duas vezes sem querer e ser jogada para fora do app. Mitigações a decidir: só contar os dois `Esc` dentro de ~1 segundo e **fora de campos de texto**; avisar o atalho em texto ("Esc duas vezes sai do app"); e **sempre** manter o botão fixo como caminho principal. O passo 17 do roteiro testa isso.
 2. **Título da aba neutro × 2.4.2.** O modo discreto (RF51) deixa o título "Notas" em todas as telas, mas o WCAG pede título que descreva a página (2.4.2). Isso é uma **exceção consciente por segurança da usuária**. Registre no relatório de conformidade como "não conforme por decisão de proteção", e compense com o `<h1>` correto em cada tela.

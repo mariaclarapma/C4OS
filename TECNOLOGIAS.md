@@ -1,10 +1,10 @@
-# Escudo — Documento técnico de tecnologias do MVP
+# LIVA — Documento técnico de tecnologias do MVP
 
 Versão de 5 de dezembro de 2026. Versão editável: [documento no Claude](https://claude.ai/artifact/DnBCboyXHDRCcXDvVv8LCH).
 
 ## Resumo da stack
 
-O Escudo cabe em três peças: uma PWA em Next.js que faz quase tudo no celular, um n8n que conversa com o Gemini e uma delegacia simulada no próprio n8n. Tudo o que é sensível (provas, hashes, PDF, OCR, dados do caso) fica no aparelho. O servidor só repassa texto anonimizado ao modelo e o relatório aprovado à delegacia, sem gravar nada.
+A LIVA cabe em três peças: uma PWA em Next.js que faz quase tudo no celular, um n8n que conversa com o Gemini e uma delegacia simulada no próprio n8n. Tudo o que é sensível (provas, hashes, PDF, OCR, dados do caso) fica no aparelho. O servidor só repassa texto anonimizado ao modelo e o relatório aprovado à delegacia, sem gravar nada.
 
 Três critérios guiaram cada escolha, nesta ordem: privacidade da vítima, acessibilidade (WCAG 2.2 AA, Libras, leitor de tela) e o caminho mais simples para uma demo de hackathon.
 
@@ -59,7 +59,7 @@ Next.js com App Router e Tailwind é a base de tudo o que a usuária vê. As rot
 
 **Saída rápida (RF50).** Um botão fixo em todas as rotas e um ouvinte de teclado para Esc duas vezes chamam `location.replace()` para um site neutro (ex.: previsão do tempo).
 
-- `replace` troca só a entrada atual do histórico. As outras telas do Escudo continuam no histórico do navegador.
+- `replace` troca só a entrada atual do histórico. As outras telas da LIVA continuam no histórico do navegador.
 - Para reduzir isso, o app usa uma rota única com estado interno (sem mudar a URL a cada tela) e dá a dica de usar aba anônima na primeira tela.
 - O critério de aceite fica: "voltar não reabre a tela em que ela estava".
 
@@ -69,7 +69,7 @@ Next.js com App Router e Tailwind é a base de tudo o que a usuária vê. As rot
 
 ## Dados no aparelho e provas
 
-Todo o caso vive no IndexedDB do navegador, cifrado com AES-GCM pela WebCrypto. Não há banco de dados do Escudo no servidor.
+Todo o caso vive no IndexedDB do navegador, cifrado com AES-GCM pela WebCrypto. Não há banco de dados da LIVA no servidor.
 
 **Armazenamento (RF07, RNF02).** O Dexie simplifica o IndexedDB. Cada registro (conversa, provas, linha do tempo, protocolo) é cifrado antes de gravar, com um IV novo a cada gravação.
 
@@ -180,17 +180,17 @@ Nenhuma Polícia Civil oferece hoje API pública para receber denúncias. Na dem
 | Workflow | Gatilho | Nós | Saída |
 | --- | --- | --- | --- |
 | 4. Envio à delegacia | Webhook chamado pelo proxy, só depois do "Aprovar envio" | Validação do JSON → HTTP Request para a API da UF escolhida | Protocolo devolvido ao app |
-| 5. Delegacia simulada | Webhook `POST /v1/denuncias` | Code (gera protocolo) → Respond to Webhook (201) | `{ protocolo, status: "recebida" }` |
+| 5. Delegacia simulada | Webhooks `POST /v1/denuncias` e `GET /v1/denuncias/{protocolo}` | Code (valida e gera protocolo) → Respond to Webhook (201) | `{ protocolo, status: "recebida" }` |
 
 **Contrato da API (proposta da seção 10 dos requisitos):**
 
 | Método e rota | O que faz | Na demo |
 | --- | --- | --- |
-| `POST /v1/denuncias` | Recebe JSON + PDF em multipart | Gera protocolo e devolve 201, sem gravar nada |
+| `POST /v1/denuncias` | Recebe o relatório (na versão real, JSON + PDF em multipart) | Recebe só o JSON, gera protocolo e devolve 201, sem gravar nada |
 | `GET /v1/denuncias/{protocolo}` | Consulta o andamento | Status calculado a partir do protocolo, já que o servidor não guarda nada |
 | `GET /v1/canais/{uf}` | Canais e o que cada estado aceita online | JSON estático com as 27 UFs, gerado da base em Markdown |
 
-**Protocolo sem banco.** Como o servidor não guarda dados (RN12), o protocolo pode embutir a data e um sufixo aleatório (ex.: `DEAM-DF-20261205-7K3Q`). A consulta de status na demo devolve "recebida" e, para o pitch, avança para "em análise" após alguns minutos com base na data embutida.
+**Protocolo sem banco.** Como o servidor não guarda dados (RN12), o protocolo pode embutir a data e um sufixo aleatório (ex.: `DEAM-DF-20261205-7K3Q`). A consulta de status na demo devolve "recebida" no dia do envio e "em análise" a partir do dia seguinte, com base na data embutida. Workflow pronto em [n8n/05-delegacia-simulada.json](n8n/05-delegacia-simulada.json); contrato em [docs/api/openapi.yaml](docs/api/openapi.yaml).
 
 **Aprovação antes de tudo (RN18).** A tela de revisão mostra o que será enviado, com uma caixa por prova. Só o toque em "Aprovar envio" libera a chamada ao proxy. O app guarda no aparelho o evento de aprovação com data e hora e o protocolo recebido (RF59).
 

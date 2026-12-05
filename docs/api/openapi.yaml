@@ -1,0 +1,246 @@
+openapi: 3.0.3
+info:
+  title: LIVA — Delegacia simulada
+  version: 0.1.0
+  description: |
+    Contrato que a LIVA propõe para enviar denúncias à Delegacia da Mulher.
+    Na demo, quem responde é o workflow 5 do n8n (n8n/05-delegacia-simulada.json).
+    Ele não grava nada (RN12): o protocolo carrega a UF e a data, e a consulta de
+    status é calculada a partir dele.
+
+    Na versão real, o contrato seria acordado com a Polícia Civil de um estado
+    piloto, com OAuth 2.0 ou mTLS, e o PDF do relatório iria junto em multipart.
+servers:
+  - url: http://localhost:5678/webhook
+    description: n8n local (demo)
+security:
+  - chaveApi: []
+paths:
+  /v1/denuncias:
+    post:
+      summary: Recebe uma denúncia aprovada pela usuária
+      description: |
+        Só é chamado pelo workflow 4, depois do toque em "Aprovar envio" (RN18).
+        Na demo o corpo é só JSON; o PDF fica para a versão real.
+      operationId: criarDenuncia
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Denuncia'
+            example:
+              uf: DF
+              tipo_violencia: [sextorsao]
+              gravidade: critica
+              crimes_sugeridos: [CP art. 158, CP art. 147-B]
+              resumo: Perfil falso exige pagamento em 24 horas para não divulgar fotos íntimas.
+              autor:
+                conhecido: false
+                perfis: ['@perfil_exemplo']
+              linha_do_tempo:
+                - data_hora: '2026-12-03T21:10:00-03:00'
+                  descricao: Primeira mensagem com ameaça
+              provas:
+                - arquivo: print_01.png
+                  sha256: 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08
+                  incluida_em: '2026-12-04T09:02:00-03:00'
+              pedidos_remocao:
+                - plataforma: Instagram
+                  enviado_em: '2026-12-04T09:30:00-03:00'
+              contato_preferido: mensagem de texto
+              acessibilidade:
+                precisa_interprete_libras: true
+              consentimento:
+                aprovado_em: '2026-12-04T09:40:00-03:00'
+                versao_termo: '1.0'
+      responses:
+        '201':
+          description: Denúncia recebida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Recebida'
+              example:
+                protocolo: DEAM-DF-20261205-7K3Q
+                status: recebida
+                recebida_em: '2026-12-05T15:40:12.345Z'
+        '400':
+          description: Faltam campos obrigatórios ou há valores inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+              example:
+                erro: dados_invalidos
+                detalhes: ['uf: use a sigla de um estado, por exemplo DF']
+        '403':
+          description: Header de autenticação ausente ou errado (resposta do próprio n8n)
+  /v1/denuncias/{protocolo}:
+    get:
+      summary: Consulta o andamento de uma denúncia
+      description: |
+        Na demo não há banco: a resposta sai do próprio protocolo.
+        No dia do envio o status é "recebida"; a partir do dia seguinte, "em_analise".
+      operationId: consultarDenuncia
+      parameters:
+        - name: protocolo
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Protocolo'
+      responses:
+        '200':
+          description: Status atual
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Status'
+              example:
+                protocolo: DEAM-DF-20261205-7K3Q
+                status: recebida
+        '404':
+          description: O texto não tem o formato de um protocolo
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Erro'
+              example:
+                erro: protocolo_nao_encontrado
+        '403':
+          description: Header de autenticação ausente ou errado (resposta do próprio n8n)
+components:
+  securitySchemes:
+    chaveApi:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+      description: Credencial Header Auth do n8n. Só o proxy do Next.js conhece o valor.
+  schemas:
+    Protocolo:
+      type: string
+      description: |
+        DEAM-{UF}-{AAAAMMDD}-{4 caracteres}. A data é a de Brasília. O sufixo usa
+        letras e números sem os que se confundem (sem 0, O, 1 e I).
+      pattern: '^DEAM-[A-Z]{2}-[0-9]{8}-[A-HJ-NP-Z2-9]{4}$'
+      example: DEAM-DF-20261205-7K3Q
+    TipoViolencia:
+      type: string
+      enum: [vazamento, deepfake, sextorsao, perseguicao]
+    Denuncia:
+      type: object
+      required: [uf, tipo_violencia, consentimento]
+      properties:
+        uf:
+          type: string
+          description: Sigla do estado
+          enum: [AC, AL, AP, AM, BA, CE, DF, ES, GO, MA, MT, MS, MG, PA, PB, PR, PE, PI, RJ, RN, RS, RO, RR, SC, SP, SE, TO]
+        tipo_violencia:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/TipoViolencia'
+        gravidade:
+          type: string
+          enum: [baixa, media, alta, critica]
+        crimes_sugeridos:
+          type: array
+          description: Sempre sugestão, não parecer (RN08)
+          items:
+            type: string
+        resumo:
+          type: string
+          description: Até 5 frases, sem detalhes íntimos
+        autor:
+          type: object
+          properties:
+            conhecido:
+              type: boolean
+            perfis:
+              type: array
+              items:
+                type: string
+        linha_do_tempo:
+          type: array
+          items:
+            type: object
+            required: [data_hora, descricao]
+            properties:
+              data_hora:
+                type: string
+                format: date-time
+              descricao:
+                type: string
+        provas:
+          type: array
+          description: Só as provas que a usuária marcou na tela de revisão (RN18). Nunca imagens íntimas (RN13).
+          items:
+            type: object
+            required: [arquivo, sha256, incluida_em]
+            properties:
+              arquivo:
+                type: string
+              sha256:
+                type: string
+                pattern: '^[a-f0-9]{64}$'
+              incluida_em:
+                type: string
+                format: date-time
+        pedidos_remocao:
+          type: array
+          items:
+            type: object
+            properties:
+              plataforma:
+                type: string
+              enviado_em:
+                type: string
+                format: date-time
+        contato_preferido:
+          type: string
+        acessibilidade:
+          type: object
+          properties:
+            precisa_interprete_libras:
+              type: boolean
+        consentimento:
+          type: object
+          required: [aprovado_em]
+          properties:
+            aprovado_em:
+              type: string
+              format: date-time
+            versao_termo:
+              type: string
+    Recebida:
+      type: object
+      required: [protocolo, status, recebida_em]
+      properties:
+        protocolo:
+          $ref: '#/components/schemas/Protocolo'
+        status:
+          type: string
+          enum: [recebida]
+        recebida_em:
+          type: string
+          format: date-time
+    Status:
+      type: object
+      required: [protocolo, status]
+      properties:
+        protocolo:
+          $ref: '#/components/schemas/Protocolo'
+        status:
+          type: string
+          description: Na demo só aparecem recebida e em_analise
+          enum: [recebida, em_analise, bo_registrado, contato_agendado]
+    Erro:
+      type: object
+      required: [erro]
+      properties:
+        erro:
+          type: string
+        detalhes:
+          type: array
+          items:
+            type: string

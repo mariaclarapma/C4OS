@@ -33,7 +33,7 @@ Observações:
 
 **Modelo de convite (ajuste ao seu estilo):**
 
-> Olá, [nome]. Somos estudantes e estamos construindo o **Escudo**, um app que orienta mulheres vítimas de violência digital (como vazamento de imagens íntimas e perseguição). Queremos que ele funcione de verdade para pessoas [cegas / surdas usuárias de Libras]. Podemos marcar uma conversa de cerca de [60] minutos para você testar o app e nos dizer o que atrapalha? Usamos **só um caso inventado**, nada pessoal seu. Você pode parar quando quiser. [Valor / retribuição]. [Se Libras: teremos intérprete de Libras na sessão.]
+> Olá, [nome]. Somos estudantes e estamos construindo a **LIVA**, um app que orienta mulheres vítimas de violência digital (como vazamento de imagens íntimas e perseguição). Queremos que ele funcione de verdade para pessoas [cegas / surdas usuárias de Libras]. Podemos marcar uma conversa de cerca de [60] minutos para você testar o app e nos dizer o que atrapalha? Usamos **só um caso inventado**, nada pessoal seu. Você pode parar quando quiser. [Valor / retribuição]. [Se Libras: teremos intérprete de Libras na sessão.]
 
 ## 3. Cuidados éticos (leia antes de marcar)
 
@@ -67,7 +67,7 @@ O tema é violência. Mesmo com caso fictício, pode ser pesado para quem já pa
 
 ### 5.1 Abertura (10 min, as duas sessões)
 
-1. Agradecer. Explicar o Escudo em 2 frases e que **o teste é do app, não da pessoa**.
+1. Agradecer. Explicar a LIVA em 2 frases e que **o teste é do app, não da pessoa**.
 2. Avisar o tema e que pode parar a qualquer momento. Ler o consentimento. Perguntar sobre gravação.
 3. Perguntar (sem pressionar): "Como você costuma usar o celular? Qual leitor de tela / como você usa Libras e português escrito no dia a dia?".
 4. **Pedir para pensar em voz alta** ("pode ir falando o que você está fazendo e o que está achando, mesmo se for 'não entendi'").
@@ -149,7 +149,7 @@ Título: [P1] Resposta do chat é lida duas vezes no TalkBack
 Sessão: A (pessoa cega, TalkBack, Chrome, Android 14)
 Tela / passo: Chat, passo 7 do roteiro
 O que aconteceu: <fato observado; citar a fala da pessoa entre aspas, sem nome>
-O que se esperava: A resposta lida uma vez, com "Escudo:" na frente
+O que se esperava: A resposta lida uma vez, com "LIVA:" na frente
 Impacto: <quem não consegue o quê>
 Critério WCAG / requisito: 4.1.3, RF45
 Evidência: <anotação / trecho do vídeo (sem expor a pessoa)>
