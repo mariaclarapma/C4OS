@@ -87,3 +87,7 @@ O índice completo, por área e por pessoa, está em [docs/README.md](docs/READM
 - [docs/requisitos.md](docs/requisitos.md): o que a demo faz
 - [TECNOLOGIAS.md](TECNOLOGIAS.md): como ela é construída
 - [docs/base-juridica/](docs/base-juridica/): o texto jurídico que o app mostra
+
+## Uso de IA
+
+O produto usa o Claude, da Anthropic, no chat de acolhimento. A equipe também usou IA no desenvolvimento, e tudo passou por revisão humana num pull request. O que foi feito com IA, com qual ferramenta e como foi revisado está em [docs/documentacao-tecnica.md](docs/documentacao-tecnica.md), seção 5.

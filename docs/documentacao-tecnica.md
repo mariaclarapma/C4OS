@@ -142,6 +142,18 @@ A IA aparece em dois momentos: dentro do produto, para acolher e orientar a usu�
 | Claude (Anthropic) | Levantamento de requisitos, conferência da base legal, documentação, estrutura do repositório e revisão do projeto | Acelerar a especificação e encontrar inconsistências antes de programar |
 | Seedance 2.0 Fast (Davinci) | Cenas do vídeo de apresentação, em desenho 2D | Produzir um vídeo explicativo em pouco tempo |
 
+#### Funcionalidades feitas com ajuda do Claude (Claude Code)
+
+| Funcionalidade | O que o Claude fez | Como a equipe revisou | PR |
+| --- | --- | --- | --- |
+| Prompt do chat da Liva (workflow 2 do n8n) | Adaptou o prompt escrito pela equipe aos requisitos: a IA não pede dados pessoais (RNF03, RNF05) e a resposta mantém o formato que o app usa | Teste automático que confere as proibições do prompt; revisão do PR | [#40](https://github.com/mariaclarapma/LIVA/pull/40) |
+| Gatilhos de risco do protótipo | Trocou os gatilhos do chat do protótipo pelos do app (`lib/gatilhos.ts`) e fez o chat mostrar a ajuda sem perder a resposta | Teste automático que exige as duas listas iguais; revisão do PR | [#42](https://github.com/mariaclarapma/LIVA/pull/42) |
+| Conferência da base jurídica | Comparou a base com o texto oficial no Planalto e no gov.br, corrigiu o texto sobre IA no deepfake e fechou os pontos "a conferir" | Cada afirmação tem link para a norma oficial; revisão do PR | [#42](https://github.com/mariaclarapma/LIVA/pull/42) |
+| Publicação do protótipo no GitHub Pages | Escreveu o workflow que publica a pasta `prototipo/` a cada push na main | Site aberto e testado depois do merge | [#41](https://github.com/mariaclarapma/LIVA/pull/41) |
+| Atualização da documentação | README, links com o novo nome do repositório e o que já existe e o que falta em TECNOLOGIAS.md e neste documento | Revisão do PR | [#39](https://github.com/mariaclarapma/LIVA/pull/39), [#43](https://github.com/mariaclarapma/LIVA/pull/43) |
+
+Todo código e texto feito com ajuda de IA passou por revisão de uma pessoa da equipe, num pull request, antes de entrar na main. A lista acima cobre só o que foi feito com o Claude Code; as demais pessoas da equipe acrescentam aqui o que fizeram com IA.
+
 No vídeo, todas as personagens são fictícias e desenhadas, sem rosto de pessoa real e sem imagem íntima, mesmo sugerida. O vídeo informa que as imagens foram geradas por IA.
 
 ## 6. Privacidade, segurança e dados fictícios
