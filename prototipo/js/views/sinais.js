@@ -145,7 +145,7 @@ export function montar(el) {
     if (!texto) { toast('Escreva a palavra do sinal.'); return; }
     gravando = { texto, exemplos: [], meta };
     pintarAba();
-    if (!cam.ligada()) cam.ligar();
+    if (!cam.ligada()) cam.ligar().catch((e) => console.error(e));
   }
 
   el.addEventListener('submit', (e) => { if (e.target.id === 'form-novo') { e.preventDefault(); iniciarGravacao($('#novo-texto', el).value); } });

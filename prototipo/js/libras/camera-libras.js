@@ -130,7 +130,7 @@ export function cameraLibras(raiz, opcoes) {
   raiz.addEventListener('click', (e) => {
     const b = e.target.closest('[data-cl]'); if (!b) return;
     const a = b.dataset.cl;
-    if (a === 'ligar') ligar();
+    if (a === 'ligar') ligar().catch((e) => console.error(e));
     if (a === 'desligar') desligar();
     if (a === 'repetir') { ultimo = null; seg.zerar(); opcoes.aoRepetir && opcoes.aoRepetir(); pintarStatus(); }
     if (a === 'trocar' && ultimo) { const antigo = ultimo.texto; ultimo = Object.assign({}, ultimo, { texto: b.dataset.t, alternativas: [], confianca: 1 }); opcoes.aoTrocar && opcoes.aoTrocar(antigo, b.dataset.t); pintarStatus(); }

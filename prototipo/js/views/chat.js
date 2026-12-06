@@ -161,7 +161,7 @@ export function montar(el) {
         aoRepetir: () => repetirSinal(),
       });
     }
-    if (ligarCamAoAbrir && !cam.ligada()) { ligarCamAoAbrir = false; cam.ligar(); }
+    if (ligarCamAoAbrir && !cam.ligada()) { ligarCamAoAbrir = false; cam.ligar().catch((e) => console.error(e)); }
   }
   function atualizarRascunho() { const t = $('#rascunho', col); if (t) { t.value = rascunho; ajustarAltura(t); } }
   // Cartão em destaque com o que a câmera reconheceu: confirmar e enviar, editar ou repetir.
@@ -407,7 +407,7 @@ export function montar(el) {
     if (a === 'editar-sinal') { const t = $('#rascunho', col); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }
     if (a === 'repetir-sinal') repetirSinal();
     if (a === 'pausa') pausa();
-    if (a === 'modo') { ligarCamAoAbrir = b.dataset.modo === 'libras'; pararEscuta(); if (b.dataset.modo !== 'libras') pararCamera(); setChat({ modo: b.dataset.modo }); pintarCompositor(); if (b.dataset.modo === 'libras') ativarVLibras(); }
+    if (a === 'modo') { ligarCamAoAbrir = b.dataset.modo === 'libras'; pararEscuta(); if (b.dataset.modo !== 'libras') pararCamera(); setChat({ modo: b.dataset.modo }); pintarCompositor(); if (b.dataset.modo === 'libras') ativarVLibras().catch((e) => console.error(e)); }
     if (a === 'chip') {
       const i = +b.dataset.i;
       if (perg.type === 'chips') return responder(perg.options[i], perg.options[i]);
@@ -433,8 +433,8 @@ export function montar(el) {
     if (a === 'enviar') enviar();
     if (a === 'limpar') { rascunho = ''; pintarCompositor(); }
     if (a === 'exemplo') { rascunho = EXEMPLOS[C().fase === 'fim' ? 'fim' : perg.key] || ''; const t = $('#rascunho', col); if (t) { t.value = rascunho; t.focus(); } }
-    if (a === 'mic') alternarMic();
-    if (a === 'libras') ativarVLibras();
+    if (a === 'mic') alternarMic().catch((e) => console.error(e));
+    if (a === 'libras') ativarVLibras().catch((e) => console.error(e));
     if (a === 'relatorio') { store.set((s) => ({ relatorio: s.relatorio || montarRelatorio(s) })); location.hash = '#/relatorio'; }
   });
 
