@@ -5,6 +5,7 @@ import { Q, TIPOS, EXEMPLOS, parseTipos, parsePlats, parseRenda, gatilho, enquad
 import { ouvir, reconhecimentoDisponivel, mensagemErroVoz } from '../fala.js';
 import { ativarVLibras, ajudaAgora, saidaRapida } from '../app.js';
 import { ligarLateral } from './lateral.js';
+import { cameraLibras, juntarSinal, trocarUltimo } from '../libras/camera-libras.js';
 
 const ACKS = ['Obrigada por me contar.', 'Entendi. Você está indo muito bem.', 'Anotado. Lembre: você pode pular quando quiser.', 'Obrigada. Isso ajuda bastante.'];
 const VIA = { libras: 'Enviado no modo Libras · texto revisado por você', texto: 'Enviado por texto', voz: 'Enviado por voz · transcrição revisada', botoes: 'Resposta rápida' };
@@ -14,7 +15,7 @@ export function montar(el) {
   let mid = Date.now();
   let digitando = false, multi = [], rascunho = '', dataR = '', horaR = '';
   let pendente = null, timer = null, vistas = 0;
-  let stream = null, escuta = null, ouvindo = false;
+  let cam = null, escuta = null, ouvindo = false, sinalAtual = null, ligarCamAoAbrir = false;
 
   el.innerHTML = `<div class="pagina"><section class="principal chat-col" id="chat-col" aria-label="Conversa"></section><aside class="lateral nao-imprimir" id="lat" aria-label="Seu caso"></aside></div>`;
   const col = $('#chat-col', el);
@@ -53,7 +54,7 @@ export function montar(el) {
   }
   function reacoes(key, v) {
     if (key === 'safe') return v === 'Não estou segura'
-      ? [{ kind: 'ajuda' }, { text: 'Se puder, vá para um lugar seguro ou fale com alguém de confiança. Eu continuo aqui quando você quiser.' }]
+      ? [{ text: 'Obrigada por me dizer. Você não está sozinha.' }, { kind: 'ajuda' }, { text: 'Você está em perigo agora ou precisa de ajuda imediata? Se sim, use um dos contatos acima ou o botão “Ajuda agora”. Se puder, vá para um lugar seguro. Eu continuo aqui quando você quiser.', forte: true }]
       : [{ text: 'Que bom. Se algo mudar, o botão “Ajuda agora” fica sempre no topo da tela.' }];
     if (key === 'tipos') {
       const r = [];
@@ -102,6 +103,7 @@ export function montar(el) {
     const text = rascunho.trim();
     if (!text || digitando) return;
     pararEscuta();
+    if (sinalAtual) { sinalAtual = null; pintarCard(); }
     const g = gatilho(text);
     if (g) {
       userDiz(text); rascunho = '';
@@ -145,22 +147,53 @@ export function montar(el) {
   }
 
   // ---------- câmera e microfone ----------
-  async function ligarCamera() {
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-      pintarCompositor();
-    } catch (e) {
-      toast('Não foi possível abrir a câmera. Verifique a permissão no navegador.');
+  // Câmera com reconhecimento de Libras (sinais cadastrados em "Meus sinais").
+  function pararCamera() { if (cam) { cam.destruir(); cam = null; } const h = $('#cam-host', col); if (h) { h.innerHTML = ''; h.hidden = true; } }
+  function mostrarCamera(mostrar) {
+    const h = $('#cam-host', col); if (!h) return;
+    h.hidden = !mostrar;
+    if (!mostrar) { if (sinalAtual) { sinalAtual = null; pintarCard(); } return; }
+    if (!cam) {
+      cam = cameraLibras(h, {
+        modo: 'reconhecer', altura: innerHeight < 800 ? 170 : 220, dica: 'Mostre do rosto até a cintura: o sinal de MEDO é feito na frente do peito.',
+        aoSinal: (r) => { rascunho = juntarSinal(rascunho, r.texto); sinalAtual = r; atualizarRascunho(); pintarCard(); },
+        aoTrocar: (antigo, novo) => { rascunho = trocarUltimo(rascunho, antigo, novo); if (sinalAtual) sinalAtual = Object.assign({}, sinalAtual, { texto: novo }); atualizarRascunho(); pintarCard(); },
+        aoRepetir: () => repetirSinal(),
+      });
     }
+    if (ligarCamAoAbrir && !cam.ligada()) { ligarCamAoAbrir = false; cam.ligar(); }
   }
-  function pararCamera() { if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; } }
+  function atualizarRascunho() { const t = $('#rascunho', col); if (t) { t.value = rascunho; ajustarAltura(t); } }
+  // Cartão em destaque com o que a câmera reconheceu: confirmar e enviar, editar ou repetir.
+  function pintarCard() {
+    const box = $('#sinal-card', col); if (!box) return;
+    if (!sinalAtual) { box.innerHTML = ''; return; }
+    const c = sinalAtual.confianca;
+    box.innerHTML = `<div class="sinal-card">
+      <p class="eyebrow" style="margin:0">Sinal reconhecido · confira antes de enviar</p>
+      <p class="display sinal-frase">${esc(sinalAtual.texto)}</p>
+      ${c != null ? `<div class="confianca" aria-label="Confiança do reconhecimento: ${Math.round(c * 100)}%"><span style="width:${Math.round(c * 100)}%"></span></div><p class="via" style="margin:0">Confiança: ${Math.round(c * 100)}%${c < 0.5 ? ' · baixa, confira com atenção' : ''}</p>` : ''}
+      <div class="controles">
+        <button type="button" class="btn btn-laranja" data-acao="enviar-sinal">${icone('check', { size: 16 })} Confirmar e enviar</button>
+        <button type="button" class="btn btn-contorno" data-acao="editar-sinal">${icone('editar', { size: 16 })} Editar</button>
+        <button type="button" class="btn btn-contorno" data-acao="repetir-sinal">${icone('repetir', { size: 16 })} Repetir o sinal</button>
+      </div></div>`;
+    box.scrollIntoView({ block: 'nearest' });
+  }
+  function repetirSinal() {
+    if (sinalAtual) {
+      const i = rascunho.toLowerCase().lastIndexOf(sinalAtual.texto.toLowerCase());
+      if (i >= 0) rascunho = (rascunho.slice(0, i) + rascunho.slice(i + sinalAtual.texto.length)).trim();
+    }
+    sinalAtual = null; atualizarRascunho(); pintarCard();
+  }
   function pararEscuta() { if (escuta) { escuta.parar(); escuta = null; } ouvindo = false; }
   async function alternarMic() {
     if (ouvindo) { pararEscuta(); pintarCompositor(); return; }
     const base = rascunho ? rascunho + ' ' : '';
     ouvindo = true; pintarCompositor();
     escuta = await ouvir({
-      aoParcial: (fin, parc) => { rascunho = base + fin + (parc ? ' ' + parc : ''); const t = $('#rascunho', col); if (t) t.value = rascunho; },
+      aoParcial: (fin, parc) => { rascunho = base + fin + (parc ? ' ' + parc : ''); const t = $('#rascunho', col); if (t) { t.value = rascunho; ajustarAltura(t); } },
       aoFim: () => { ouvindo = false; escuta = null; pintarCompositor(); },
       aoErro: (c) => { ouvindo = false; escuta = null; if (c !== 'aborted') toast(mensagemErroVoz(c)); pintarCompositor(); },
     });
@@ -170,6 +203,7 @@ export function montar(el) {
   // ---------- desenho ----------
   function pintar() {
     const c = C();
+    if (cam) { cam.destruir(); cam = null; }
     if (c.fase === 'inicio') { col.innerHTML = htmlInicio(); return; }
     vistas = c.mensagens.length;
     col.innerHTML = `
@@ -178,7 +212,10 @@ export function montar(el) {
         <button type="button" class="btn btn-contorno btn-sm" data-acao="pausa">Quero uma pausa</button>
       </div>
       <div class="msgs" id="msgs" role="log" aria-live="polite" aria-label="Mensagens"></div>
-      <div class="compositor nao-imprimir" id="comp"></div>`;
+      <div class="compositor nao-imprimir">
+        <div class="comp-extras"><div id="comp"></div><div id="sinal-card" aria-live="polite"></div><div id="cam-host" class="cam-chat" hidden></div></div>
+        <div class="comp-entrada" id="entrada"></div>
+      </div>`;
     pintarMsgs(); pintarCompositor();
   }
 
@@ -201,7 +238,7 @@ export function montar(el) {
         <p style="margin:16px 0 0;font-size:18px;line-height:1.5;color:var(--texto-2);max-width:600px">Você pode trocar a forma de conversa a qualquer momento. Não existe jeito certo de contar.</p>
       </div>
       <div style="position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:32px">
-        ${botao('libras', 'var(--roxo)', '#fff', 'mao', '#FF6B1F', 'Libras', 'Veja as mensagens da LIVA com o avatar do VLibras e responda escrevendo ou com botões.', 'var(--lilas)')}
+        ${botao('libras', 'var(--roxo)', '#fff', 'mao', '#FF6B1F', 'Comunicar em Libras', 'Faça o sinal para a câmera e a LIVA escreve em português para você conferir. Também dá para escrever ou usar botões.', 'var(--lilas)')}
         ${botao('texto', 'var(--laranja)', 'var(--roxo)', 'chat', 'currentColor', 'Texto', 'Escreva do seu jeito, com calma.', 'var(--roxo)')}
         ${botao('voz', 'var(--magenta-texto)', '#fff', 'mic', 'currentColor', 'Voz', 'Fale e confira a transcrição antes de enviar.', '#fff')}
         ${botao('botoes', '#fff', 'var(--roxo)', 'grade', '#D62A7A', 'Botões simples', 'Responda tocando em opções prontas.', 'var(--texto-2)', 'border:2px solid var(--roxo);')}
@@ -267,6 +304,8 @@ export function montar(el) {
 
   function pintarCompositor() {
     const box = $('#comp', col); if (!box) return;
+    const lista = $('#msgs', col);
+    const noFim = !lista || lista.scrollHeight - lista.scrollTop - lista.clientHeight < 80;
     const c = C(), fase = c.fase, modo = c.modo, pergunta = q();
     const pronta = fase === 'chat' && !digitando;
     const fim = fase === 'fim' && !digitando;
@@ -315,59 +354,60 @@ export function montar(el) {
       </div></div>`;
 
     if (entradas && modo === 'libras') {
-      h += `<div style="display:flex;flex-wrap:wrap;gap:12px">
-        <div style="flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:8px">
-          <div class="camera">
-            ${stream ? `<video id="video" autoplay muted playsinline aria-label="Sua câmera"></video><div class="moldura" aria-hidden="true"></div><span class="ao-vivo"><span class="ponto-rec"></span>Câmera ligada · nada é gravado</span>
-              <button type="button" class="btn btn-sm" style="position:absolute;right:12px;bottom:12px;background:rgba(255,255,255,.92);color:var(--roxo)" data-acao="cam-off">Desligar câmera</button>`
-              : `<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center">${icone('camera', { size: 36, stroke: '#FF6B1F' })}
-                <span style="font-size:14px;color:var(--lilas)">A câmera só liga quando você pedir.</span>
-                <button type="button" class="btn btn-laranja" data-acao="cam-on">Ativar câmera</button></div>`}
-          </div>
-          <p class="aviso aviso-laranja" style="margin:0">${icone('info', { size: 18 })}<span><strong>Tradução automática de Libras para português: ainda não disponível.</strong> Ela depende de um modelo de reconhecimento de Libras que ainda não foi integrado. Escreva ao lado ou use “Botões”.</span></p>
-        </div>
-        <div style="flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:8px">
-          <label for="rascunho" class="rotulo">Sua mensagem em português</label>
-          <textarea id="rascunho" class="campo" rows="4" placeholder="${esc(fim ? 'Quer acrescentar algo?' : pergunta.ph || 'Escreva sua resposta.')}" style="flex:1;min-height:110px">${esc(rascunho)}</textarea>
-          <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn btn-contorno" data-acao="limpar">Apagar</button><button type="button" class="btn btn-roxo" data-acao="enviar">Enviar</button></div>
-        </div></div>`;
+      h += `<p class="via" style="margin:0">${icone('mao', { size: 14 })} A câmera reconhece os sinais do vocabulário da LIVA e os de <a href="#/sinais">Meus sinais</a>. Confira e corrija antes de enviar.</p>`;
     }
-    if (entradas && modo === 'voz') {
-      const temSR = reconhecimentoDisponivel();
-      h += `<div style="display:flex;gap:12px;align-items:stretch;flex-wrap:wrap">
-        <button type="button" data-acao="mic" class="${ouvindo ? 'ouvindo' : ''}" aria-pressed="${ouvindo}" ${temSR ? '' : 'disabled'} aria-label="${ouvindo ? 'Parar de ouvir' : 'Começar a falar'}" style="flex:none;width:88px;min-height:88px;border-radius:24px;border:0;background:${ouvindo ? 'var(--magenta-texto)' : 'var(--roxo)'};color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:700">${icone('mic', { size: 30 })}${ouvindo ? 'Ouvindo…' : 'Falar'}</button>
-        <textarea id="rascunho" class="campo" aria-label="Transcrição da sua voz" rows="3" placeholder="Toque no microfone e fale. O texto aparece aqui para você conferir e corrigir." style="flex:1 1 260px;min-height:88px">${esc(rascunho)}</textarea>
-        <button type="button" class="btn btn-roxo" data-acao="enviar" style="align-self:flex-end">Enviar</button></div>
-        ${temSR ? '' : `<p class="aviso aviso-rosa" style="margin:0">Este navegador não reconhece fala. Use o Chrome ou o Edge, ou escreva.</p>`}`;
-    }
-    if (entradas && modo === 'texto') {
-      h += `<div style="display:flex;gap:10px;align-items:flex-end">
-        <textarea id="rascunho" class="campo" aria-label="Sua mensagem" rows="2" placeholder="${esc(fim ? 'Quer acrescentar algo? Escreva aqui.' : pergunta.ph || 'Escreva sua resposta, ou use as opções acima.')}" style="flex:1;min-height:56px;border-radius:20px">${esc(rascunho)}</textarea>
-        <button type="button" data-acao="enviar" aria-label="Enviar mensagem" style="flex:none;width:56px;height:56px;border-radius:50%;border:0;background:var(--laranja);color:var(--roxo);display:flex;align-items:center;justify-content:center">${icone('enviar', { size: 24, width: 2.4 })}</button></div>`;
+    if (entradas && modo === 'voz' && !reconhecimentoDisponivel()) {
+      h += `<p class="aviso aviso-rosa" style="margin:0">Este navegador não reconhece fala. Use o Chrome ou o Edge, ou escreva.</p>`;
     }
     if (pronta && modo === 'botoes' && pergunta.type === 'text') {
       h += `<p class="aviso aviso-info" style="margin:0">Esta pergunta pede uma resposta livre. Troque para Texto, Libras ou Voz, ou toque em “Pular pergunta”.</p>`;
     }
     box.innerHTML = h;
-    const v = $('#video', box); if (v && stream) { v.srcObject = stream; v.play().catch(() => {}); }
+    mostrarCamera(entradas && modo === 'libras');
+    pintarEntrada(entradas, fim, modo, pergunta);
+    if (lista && noFim) lista.scrollTop = lista.scrollHeight;
   }
+
+  // Linha de digitação: fica sempre visível no rodapé do chat.
+  function pintarEntrada(entradas, fim, modo, pergunta) {
+    const box = $('#entrada', col); if (!box) return;
+    const foco = document.activeElement && document.activeElement.id === 'rascunho';
+    box.hidden = !entradas || modo === 'botoes';
+    if (box.hidden) { box.innerHTML = ''; return; }
+    const ph = modo === 'voz' ? 'Toque no microfone e fale. Confira o texto aqui.'
+      : modo === 'libras' ? 'Os sinais reconhecidos aparecem aqui. Você pode escrever e corrigir.'
+      : fim ? 'Quer acrescentar algo? Escreva aqui.' : pergunta.ph || 'Escreva sua resposta, ou use as opções acima.';
+    const temSR = reconhecimentoDisponivel();
+    box.innerHTML = `${modo === 'voz' ? `<button type="button" data-acao="mic" class="btn-redondo ${ouvindo ? 'ouvindo' : ''}" aria-pressed="${ouvindo}" ${temSR ? '' : 'disabled'} aria-label="${ouvindo ? 'Parar de ouvir' : 'Começar a falar'}" style="background:${ouvindo ? 'var(--magenta-texto)' : 'var(--roxo)'};color:#fff">${icone('mic', { size: 24 })}</button>` : ''}
+      <label for="rascunho" class="sr-only">${modo === 'voz' ? 'Transcrição da sua voz' : 'Sua mensagem'}</label>
+      <textarea id="rascunho" class="campo" rows="1" placeholder="${esc(ph)}">${esc(rascunho)}</textarea>
+      ${modo === 'libras' ? `<button type="button" class="btn-redondo" data-acao="limpar" aria-label="Apagar texto" style="background:var(--cinza-2);color:var(--roxo)">${icone('lixo', { size: 20 })}</button>` : ''}
+      <button type="button" class="btn-redondo" data-acao="enviar" aria-label="Enviar mensagem" style="background:var(--laranja);color:var(--roxo)">${icone('enviar', { size: 22, width: 2.4 })}</button>`;
+    const t = $('#rascunho', box);
+    ajustarAltura(t);
+    if (foco) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
+  }
+  function ajustarAltura(t) { if (!t) return; t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight + 4, 160) + 'px'; }
 
   // ---------- eventos ----------
   col.addEventListener('input', (e) => {
-    if (e.target.id === 'rascunho') rascunho = e.target.value;
+    if (e.target.id === 'rascunho') { rascunho = e.target.value; ajustarAltura(e.target); }
     if (e.target.id === 'data-r') dataR = e.target.value;
     if (e.target.id === 'hora-r') horaR = e.target.value;
   });
   col.addEventListener('keydown', (e) => {
-    if (e.target.id === 'rascunho' && e.key === 'Enter' && !e.shiftKey && C().modo === 'texto') { e.preventDefault(); enviar(); }
+    if (e.target.id === 'rascunho' && e.key === 'Enter' && !e.shiftKey && !e.isComposing && window.matchMedia('(pointer:fine)').matches) { e.preventDefault(); enviar(); }
   });
   col.addEventListener('change', (e) => { if (e.target.dataset.acao === 'arquivos') aoArquivos(e.target); });
   col.addEventListener('click', (e) => {
     const b = e.target.closest('[data-acao]'); if (!b || b.tagName === 'INPUT') return;
     const a = b.dataset.acao, perg = q();
-    if (a === 'comecar') comecar(b.dataset.modo);
+    if (a === 'comecar') { ligarCamAoAbrir = b.dataset.modo === 'libras'; comecar(b.dataset.modo); }
+    if (a === 'enviar-sinal') enviar();
+    if (a === 'editar-sinal') { const t = $('#rascunho', col); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }
+    if (a === 'repetir-sinal') repetirSinal();
     if (a === 'pausa') pausa();
-    if (a === 'modo') { pararEscuta(); if (b.dataset.modo !== 'libras') pararCamera(); setChat({ modo: b.dataset.modo }); pintarCompositor(); if (b.dataset.modo === 'libras') ativarVLibras(); }
+    if (a === 'modo') { ligarCamAoAbrir = b.dataset.modo === 'libras'; pararEscuta(); if (b.dataset.modo !== 'libras') pararCamera(); setChat({ modo: b.dataset.modo }); pintarCompositor(); if (b.dataset.modo === 'libras') ativarVLibras(); }
     if (a === 'chip') {
       const i = +b.dataset.i;
       if (perg.type === 'chips') return responder(perg.options[i], perg.options[i]);
@@ -393,8 +433,6 @@ export function montar(el) {
     if (a === 'enviar') enviar();
     if (a === 'limpar') { rascunho = ''; pintarCompositor(); }
     if (a === 'exemplo') { rascunho = EXEMPLOS[C().fase === 'fim' ? 'fim' : perg.key] || ''; const t = $('#rascunho', col); if (t) { t.value = rascunho; t.focus(); } }
-    if (a === 'cam-on') ligarCamera();
-    if (a === 'cam-off') { pararCamera(); pintarCompositor(); }
     if (a === 'mic') alternarMic();
     if (a === 'libras') ativarVLibras();
     if (a === 'relatorio') { store.set((s) => ({ relatorio: s.relatorio || montarRelatorio(s) })); location.hash = '#/relatorio'; }

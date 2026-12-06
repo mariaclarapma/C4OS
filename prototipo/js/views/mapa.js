@@ -21,6 +21,7 @@ const distancia = (a, b, c, d) => {
   return 2 * R * Math.asin(Math.sqrt(h));
 };
 const fmtDist = (km) => (km < 1 ? Math.round(km * 1000) + ' m' : km.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' km');
+const fmtTempo = (min) => (min < 60 ? Math.max(1, Math.round(min)) + ' min' : Math.floor(min / 60) + ' h ' + String(Math.round(min % 60)).padStart(2, '0') + ' min');
 const fmtHorario = (h) => h && (h === '24/7' ? 'Aberto 24 horas' : h.replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH|off)\b/g, (m) => DIAS[m]).replace(/;/g, ' ·'));
 
 function classificar(t) {
@@ -120,7 +121,7 @@ export function montar(el, params) {
   let pos = null, raio = 10, locais = [], sel = null, carregando = false, erro = '';
   try { pos = JSON.parse(sessionStorage.getItem('liva:pos')); } catch (e) { /* ignore */ }
   const filtro = new Set(params.get('tipo') && TIPOS[params.get('tipo')] ? [params.get('tipo')] : Object.keys(TIPOS));
-  let mapa = null, camada = null, marcadorVoce = null;
+  let mapa = null, camada = null, marcadorVoce = null, linhaRota = null, rota = null, gpsErro = '';
   const marcadores = new Map();
 
   el.innerHTML = `<div style="max-width:1360px;margin:0 auto;padding:20px;display:flex;flex-direction:column;gap:16px">
@@ -138,7 +139,7 @@ export function montar(el, params) {
         <form id="busca" class="card" style="padding:18px;display:flex;flex-direction:column;gap:10px" role="search">
           <button type="button" class="btn btn-lg btn-roxo" data-m="gps">${icone('alvo', { size: 18 })} Usar minha localização</button>
           <div style="display:flex;gap:8px;align-items:flex-end">
-            <label class="rotulo" style="flex:1">Ou busque por cidade, bairro ou CEP<input id="q" class="campo" style="min-height:44px" placeholder="Ex.: Recife, Boa Viagem ou 01310-100" autocomplete="off"></label>
+            <label class="rotulo" style="flex:1">Ou busque por cidade, endereço ou CEP<input id="q" class="campo" style="min-height:44px" placeholder="Ex.: Recife, Rua da Aurora 100 ou 01310-100" autocomplete="off"></label>
             <button type="submit" class="btn btn-laranja" aria-label="Buscar">${icone('busca', { size: 18 })}</button>
           </div>
           <label class="rotulo">Distância<select id="raio" class="campo" style="min-height:44px">${[5, 10, 25, 50].map((r) => `<option value="${r}" ${r === raio ? 'selected' : ''}>Até ${r} km</option>`).join('')}</select></label>
@@ -158,7 +159,15 @@ export function montar(el, params) {
   function iniciarMapa() {
     if (!window.L) { $('#mapa', el).innerHTML = `<p class="aviso aviso-rosa" style="margin:16px">Não foi possível carregar o mapa. A lista ao lado continua funcionando.</p>`; return; }
     mapa = L.map($('#mapa', el), { zoomControl: true, zoomAnimation: false, markerZoomAnimation: false, fadeAnimation: false }).setView(pos ? [pos.lat, pos.lon] : [-14.2, -51.9], pos ? 13 : 4);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(mapa);
+    // Mapa base do OpenStreetMap; se os blocos falharem, troca para o CARTO (também com dados do OSM).
+    const atrib = '&copy; colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
+    let falhas = 0;
+    const base = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: atrib, referrerPolicy: 'strict-origin-when-cross-origin' }).addTo(mapa);
+    base.on('tileerror', () => {
+      if (++falhas !== 4 || !mapa) return;
+      mapa.removeLayer(base);
+      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { maxZoom: 19, subdomains: 'abcd', attribution: atrib + ' &copy; <a href="https://carto.com/attributions">CARTO</a>' }).addTo(mapa);
+    });
     camada = L.layerGroup().addTo(mapa);
     setTimeout(() => mapa.invalidateSize(), 100);
   }
@@ -186,7 +195,8 @@ export function montar(el, params) {
     const st = $('#status', el);
     if (carregando && !locais.length) st.innerHTML = `<p class="aviso aviso-info" style="margin:0">Buscando locais perto de ${esc(pos?.rotulo || 'você')}…</p>`;
     else if (erro) st.innerHTML = `<div class="aviso aviso-rosa" style="margin:0;flex-direction:column"><strong>${esc(erro)}</strong><span>Enquanto isso: o Ligue 180 atende por WhatsApp, (61) 9610-0180, e informa endereços de atendimento.</span><button type="button" class="btn btn-sm btn-roxo" data-m="tentar">Tentar de novo</button></div>`;
-    else if (!pos) st.innerHTML = `<p class="aviso aviso-laranja" style="margin:0">${icone('pino', { size: 18 })}<span>Use sua localização ou busque uma cidade para ver os locais.</span></p>`;
+    else if (gpsErro) st.innerHTML = `<div class="aviso aviso-rosa" style="margin:0;flex-direction:column;gap:4px"><strong>Não consegui usar sua localização.</strong><span>${esc(gpsErro)}</span><span>Você pode buscar pela cidade, endereço ou CEP acima.</span></div>`;
+    else if (!pos) st.innerHTML = `<p class="aviso aviso-laranja" style="margin:0">${icone('pino', { size: 18 })}<span>Use sua localização ou busque uma cidade, endereço ou CEP para ver os locais.</span></p>`;
     else {
       const v = visiveis().length;
       st.innerHTML = `<p class="aviso aviso-info" style="margin:0;flex-direction:column;gap:4px"><strong>${v} local(is) até ${raio} km de ${esc(pos.rotulo)}</strong>
@@ -211,15 +221,42 @@ export function montar(el, params) {
         <dt>Contato</dt><dd>${l.tel ? `<a href="tel:${esc(l.tel.replace(/[^\d+]/g, ''))}">${esc(l.tel)}</a>` : '<span class="muted">Telefone não informado</span>'}${l.site ? ` · <a href="${esc(l.site)}" target="_blank" rel="noopener noreferrer">site</a>` : ''}${l.email ? ` · <a href="mailto:${esc(l.email)}">e-mail</a>` : ''}</dd>
         <dt>Libras</dt><dd>${l.libras ? '<strong style="color:#14532D">Intérprete de Libras informado no mapa</strong>' : '<span class="muted">Sem informação confirmada sobre intérprete. Leve seu relato pronto.</span>'}</dd>
       </dl>
+      ${rota && rota.id === l.id ? `<div class="aviso ${rota.erro ? 'aviso-rosa' : 'aviso-laranja'}" style="margin:0" aria-live="polite">${icone('rota', { size: 18 })}<span>${rota.carregando ? 'Calculando a rota…' : rota.erro ? esc(rota.erro) : `<strong>${rota.modo === 'foot' ? 'A pé' : 'De carro'}: ${fmtDist(rota.km)} · cerca de ${fmtTempo(rota.min)}</strong><br><span class="via">Rota aproximada (OSRM/FOSSGIS com dados do OpenStreetMap), desenhada no mapa.</span>`}</span></div>` : ''}
       <div class="controles">
-        <a class="btn btn-sm btn-contorno" target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/directions?engine=fossgis_osrm_foot&route=${pos.lat}%2C${pos.lon}%3B${l.lat}%2C${l.lon}">${icone('rota', { size: 14 })} Ver rota</a>
+        <button type="button" class="btn btn-sm btn-roxo" data-m="rota" data-id="${l.id}" data-modo="foot">${icone('rota', { size: 14 })} Rota a pé</button>
+        <button type="button" class="btn btn-sm btn-contorno" data-m="rota" data-id="${l.id}" data-modo="car">De carro</button>
+        <a class="btn btn-sm btn-link" target="_blank" rel="noopener noreferrer" href="https://www.openstreetmap.org/directions?engine=fossgis_osrm_foot&route=${pos.lat}%2C${pos.lon}%3B${l.lat}%2C${l.lon}">Abrir no OpenStreetMap</a>
         <a class="btn btn-sm btn-link" target="_blank" rel="noopener noreferrer" href="https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lon}">Abrir no Google Maps</a>
         ${l.tipo === 'DEAM' || l.tipo === 'DELEGACIA' || l.tipo === 'DEFENSORIA' ? `<button type="button" class="btn btn-sm btn-laranja" data-m="preparar" data-id="${l.id}">${icone('doc', { size: 14 })} Preparar meu atendimento</button>` : ''}
       </div></li>`).join('');
   }
   function pintar() { pintarStatus(); pintarLista(); pintarMapa(); }
 
+  // Rota real calculada pelo servidor público de rotas do OpenStreetMap (FOSSGIS/OSRM).
+  async function tracarRota(id, modo) {
+    const l = locais.find((x) => x.id === id); if (!l || !pos) return;
+    rota = { id, modo, carregando: true }; sel = id; pintarLista();
+    try {
+      const r = await fetch(`https://routing.openstreetmap.de/routed-${modo}/route/v1/driving/${pos.lon},${pos.lat};${l.lon},${l.lat}?overview=full&geometries=geojson`);
+      const j = await r.json();
+      if (!r.ok || j.code !== 'Ok' || !j.routes.length) throw new Error();
+      if (!montado || !rota || rota.id !== id) return;
+      const rr = j.routes[0];
+      rota = { id, modo, km: rr.distance / 1000, min: rr.duration / 60 };
+      if (mapa) {
+        if (linhaRota) linhaRota.remove();
+        linhaRota = L.geoJSON(rr.geometry, { style: { color: modo === 'foot' ? '#D62A7A' : '#2A0F45', weight: 6, opacity: 0.85 } }).addTo(mapa);
+        mapa.fitBounds(linhaRota.getBounds().pad(0.15));
+      }
+    } catch (e) {
+      if (!montado) return;
+      rota = { id, modo, erro: 'Não consegui calcular a rota agora. Use “Abrir no OpenStreetMap” ou “Abrir no Google Maps”.' };
+    }
+    pintarLista();
+  }
+
   function selecionar(id, mover = true) {
+    if (rota && rota.id !== id) { rota = null; if (linhaRota) { linhaRota.remove(); linhaRota = null; } }
     sel = id; pintarLista();
     const l = locais.find((x) => x.id === id);
     const m = marcadores.get(id);
@@ -256,7 +293,7 @@ export function montar(el, params) {
   async function carregar() {
     if (!pos) return pintar();
     const minha = ++busca;
-    carregando = true; erro = ''; locais = []; sel = null; pintar();
+    carregando = true; erro = ''; gpsErro = ''; locais = []; sel = null; rota = null; if (linhaRota) { linhaRota.remove(); linhaRota = null; } pintar();
     const parcial = (els) => { if (minha !== busca || !montado) return; juntar(els); pintarStatus(); pintarLista(); pintarMapa(); };
     const r = await Promise.allSettled([
       buscarNominatim(pos.lat, pos.lon, 50, parcial, () => montado && minha === busca),
@@ -271,7 +308,8 @@ export function montar(el, params) {
   }
 
   async function usarGPS() {
-    if (!navigator.geolocation) { toast('Este navegador não informa a localização. Busque pela cidade.'); return; }
+    if (!window.isSecureContext) { gpsErro = 'A localização só funciona em endereço seguro (https ou localhost). Abra a LIVA por https ou busque pela cidade.'; pintarStatus(); return; }
+    if (!navigator.geolocation) { gpsErro = 'Este navegador não informa a localização.'; pintarStatus(); return; }
     if (sessionStorage.getItem('liva:gps-ok') !== 'sim') {
       const ok = await dialogo({
         titulo: 'Usar sua localização',
@@ -284,7 +322,13 @@ export function montar(el, params) {
     toast('Procurando sua localização…', 2500);
     navigator.geolocation.getCurrentPosition(
       (p) => { if (!montado) return; pos = { lat: p.coords.latitude, lon: p.coords.longitude, rotulo: 'sua localização' }; sessionStorage.setItem('liva:pos', JSON.stringify(pos)); carregar(); },
-      () => toast('Não consegui sua localização. Libere a permissão ou busque pela cidade.'),
+      (er) => {
+        if (!montado) return;
+        gpsErro = er.code === 1 ? 'A permissão de localização foi negada. Para liberar, toque no cadeado ao lado do endereço do site e permita “Localização”.'
+          : er.code === 3 ? 'A localização demorou demais para responder. Tente de novo perto de uma janela ou com o Wi-Fi ligado.'
+          : 'O aparelho não conseguiu descobrir onde você está agora (GPS ou rede indisponível).';
+        pintarStatus(); toast('Não consegui sua localização.');
+      },
       { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 },
     );
   }
@@ -293,7 +337,7 @@ export function montar(el, params) {
     e.preventDefault();
     const q = $('#q', el).value.trim(); if (!q) return;
     try { pos = await geocodificar(q); sessionStorage.setItem('liva:pos', JSON.stringify(pos)); carregar(); }
-    catch (err) { toast('Não encontrei esse lugar. Tente o nome da cidade e o estado, ou um CEP.'); }
+    catch (err) { gpsErro = ''; toast('Não encontrei esse lugar. Tente o nome da cidade e o estado, ou um CEP.'); }
   });
   el.addEventListener('change', (e) => {
     if (e.target.id === 'raio') { raio = +e.target.value; pintar(); }
@@ -305,6 +349,7 @@ export function montar(el, params) {
     if (m === 'gps') usarGPS();
     if (m === 'tentar') carregar();
     if (m === 'sel') selecionar(b.dataset.id);
+    if (m === 'rota') tracarRota(b.dataset.id, b.dataset.modo);
     if (m === 'preparar') {
       const l = locais.find((x) => x.id === b.dataset.id);
       store.set({ local: Object.assign({}, l, { tipoNome: TIPOS[l.tipo].nome, origem: { lat: pos.lat, lon: pos.lon } }) });

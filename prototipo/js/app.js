@@ -7,13 +7,18 @@ import * as relatorio from './views/relatorio.js';
 import * as conversa from './views/conversa.js';
 import * as mapa from './views/mapa.js';
 import * as preparar from './views/preparar.js';
+import * as sinais from './views/sinais.js';
+import { iniciarAcessibilidade } from './acessibilidade.js';
+import { carregarBase } from './libras/maos.js';
+import * as equipeSinais from './views/equipe-sinais.js';
 
-const ROTAS = { '': inicio, chat, relatorio, conversa, 'ajuda-perto': mapa, preparar };
+const ROTAS = { '': inicio, chat, relatorio, conversa, 'ajuda-perto': mapa, preparar, sinais, 'equipe-sinais': equipeSinais };
 const NAV = [
   ['chat', 'Conversar'],
   ['relatorio', 'Meu relatório'],
   ['conversa', 'Estou conversando com alguém'],
   ['ajuda-perto', 'Ajuda perto de você'],
+  ['sinais', 'Meus sinais'],
 ];
 
 // ---------- Saída rápida ----------
@@ -77,7 +82,7 @@ export async function ativarVLibras() {
   }
   const ok = await vlibrasPromessa;
   toast(ok ? 'VLibras ativo. Toque no botão azul do VLibras e depois no texto.' : 'Não foi possível carregar o VLibras agora. O texto continua disponível.');
-  pintarCabecalho();
+  pintarCabecalho(); a11y && a11y.repintar();
   return ok;
 }
 
@@ -167,10 +172,13 @@ function rotear() {
   const host = document.createElement('div');
   main.replaceChildren(host);
   desmontar = view.montar(host, new URLSearchParams(query || '')) || null;
-  const titulo = { '': 'Página inicial', chat: 'Chat de acolhimento', relatorio: 'Meu relatório', conversa: 'Estou conversando com alguém', 'ajuda-perto': 'Ajuda perto de você', preparar: 'Preparar meu atendimento' }[nome];
+  const titulo = { '': 'Página inicial', chat: 'Chat de acolhimento', relatorio: 'Meu relatório', conversa: 'Estou conversando com alguém', 'ajuda-perto': 'Ajuda perto de você', preparar: 'Preparar meu atendimento', sinais: 'Meus sinais', 'equipe-sinais': 'Área da equipe: vocabulário de Libras' }[nome];
   document.title = `LIVA — ${titulo}`;
   if (!location.hash.includes('#sec-')) window.scrollTo(0, 0);
   main.focus({ preventScroll: true });
 }
+let a11y = null;
 window.addEventListener('hashchange', rotear);
+await carregarBase();
 rotear();
+a11y = iniciarAcessibilidade({ ativarVLibras, vlibrasAtivo });
