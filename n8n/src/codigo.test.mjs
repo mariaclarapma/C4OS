@@ -75,6 +75,12 @@ test("02: tipo ainda desconhecido leva a base dos 4 tipos", () => {
   const t = chat([{ role: "user", content: "Preciso de ajuda" }]).request.system[0].text;
   for (const titulo of ["# Sextorsão", "# Perseguição", "# Deepfake", "# Vazamento"]) assert.ok(t.includes(titulo), titulo);
 });
+test("02: o prompt não pede dados pessoais e não culpa a vítima (RNF05, RN07)", () => {
+  const t = chat([{ role: "user", content: "Preciso de ajuda" }]).request.system[0].text;
+  assert.match(t, /Não peça nome, CPF, RG, endereço, telefone nem e-mail/);
+  assert.match(t, /Nunca escreva coisas como "por que você mandou"/);
+  assert.match(t, /Você está em perigo agora\?/);
+});
 test("02: guarda no máximo as 12 últimas mensagens", () => {
   const muitas = Array.from({ length: 31 }, (_, i) => ({ role: i % 2 ? "assistant" : "user", content: `m${i}` }));
   assert.ok(chat(muitas).request.messages.length <= 12);
