@@ -4,6 +4,7 @@ import { store } from '../store.js';
 import { montarRelatorio } from '../caso.js';
 import { Leitor, vozDisponivel, ouvir, reconhecimentoDisponivel, mensagemErroVoz } from '../fala.js';
 import { telaGrande, ativarVLibras } from '../app.js';
+import { cameraLibras, juntarSinal, trocarUltimo } from '../libras/camera-libras.js';
 
 const FRASES = [
   'Sou surda. Uso Libras.',
@@ -20,7 +21,7 @@ const FRASES = [
 
 export function montar(el) {
   let textoEla = '', textoOutro = '', escuta = null, ouvindo = false, editandoId = null, porVoz = false;
-  let stream = null, gravador = null, pedacos = [], clipes = [];
+  let stream = null, gravador = null, pedacos = [], clipes = [], modoCam = 'libras', porSinais = false, camLibras = null;
   const leitor = new Leitor({ aoMudar: () => {} });
   const H = () => store.get().presencial.historico;
   const setH = (h) => store.set((s) => ({ presencial: Object.assign({}, s.presencial, { historico: h }) }));
@@ -40,10 +41,10 @@ export function montar(el) {
         <ul class="status-rec" style="margin-top:8px">
           <li><span class="selo selo-ok">Funciona</span><span>Escrever, frases prontas e mostrar em <strong>tela grande</strong>, inclusive virada para quem está na frente. Funciona sem internet.</span></li>
           <li><span class="selo selo-ok">Funciona</span><span><strong>Leitura em voz alta</strong> com a voz do aparelho.</span></li>
-          <li><span class="selo selo-ok">Funciona</span><span><strong>Câmera</strong>: ligar e gravar seus sinais para mostrar depois a um intérprete. O vídeo fica só nesta tela.</span></li>
+          <li><span class="selo selo-parcial">Sinais cadastrados</span><span><strong>Libras para português pela câmera</strong>: reconhece, no próprio aparelho, os sinais que você ensinou em <a href="#/sinais">Meus sinais</a>, um por vez, e escreve a palavra. Não traduz frases livres em Libras. Confira o texto antes de mostrar.</span></li>
+          <li><span class="selo selo-ok">Funciona</span><span><strong>Gravar vídeo</strong> dos seus sinais para mostrar depois a um intérprete. O vídeo fica só nesta tela.</span></li>
           <li><span class="selo selo-parcial">Com internet</span><span><strong>Microfone para texto</strong> (Chrome ou Edge). No Chrome, o áudio vai para um servidor do Google.</span></li>
           <li><span class="selo selo-parcial">Com internet</span><span><strong>Português para Libras</strong> com o avatar do <strong>VLibras</strong>, serviço do governo federal. A tradução pode errar ou falhar.</span></li>
-          <li><span class="selo selo-nao">Ainda não</span><span><strong>Libras para português pela câmera.</strong> Depende de um modelo de reconhecimento de Libras que ainda não foi integrado. Por isso, você escreve a mensagem.</span></li>
         </ul>
       </details>
     </section>
@@ -53,7 +54,12 @@ export function montar(el) {
     <div class="lados">
       <section class="lado lado-ela" aria-labelledby="ela-t">
         <span class="quem" style="background:var(--laranja);color:var(--roxo);align-self:flex-start">${icone('mao', { size: 16 })} <span id="ela-t">Eu · mulher surda</span></span>
-        <div id="camera-box"></div>
+        <div class="abas-modo" role="group" aria-label="Câmera" style="align-self:flex-start">
+          <button type="button" data-c="modo-cam" data-x="libras" aria-pressed="true">${icone('mao', { size: 14 })} Sinais para texto</button>
+          <button type="button" data-c="modo-cam" data-x="video" aria-pressed="false">${icone('gravar', { size: 14 })} Gravar vídeo</button>
+        </div>
+        <div id="cam-libras"></div>
+        <div id="camera-box" hidden></div>
         <div>
           <p class="rotulo" style="margin:0 0 6px">Frases prontas</p>
           <div style="display:flex;flex-wrap:wrap;gap:6px">${FRASES.map((f, i) => `<button type="button" class="chip" style="min-height:40px;font-size:14px" data-c="frase" data-i="${i}">${esc(f)}</button>`).join('')}</div>
@@ -134,7 +140,7 @@ export function montar(el) {
           <span style="font-size:14px;color:var(--lilas)">Ligue para se ver ou gravar seus sinais.</span>
           <button type="button" class="btn btn-laranja" data-c="cam-on">Ativar câmera</button></div>`}
     </div>
-    <p class="aviso aviso-laranja" style="margin:8px 0 0">${icone('info', { size: 18 })}<span><strong>A câmera ainda não traduz Libras para português.</strong> Escreva abaixo o que quer dizer. A gravação serve para mostrar depois a um intérprete.</span></p>
+    <p class="via" style="margin:8px 0 0">A gravação não é traduzida: serve para mostrar depois a um intérprete.</p>
     ${clipes.length ? `<ul style="list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:8px">${clipes.map((c, i) => `<li style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fff;border-radius:16px;padding:8px">
       <video src="${c.url}" controls style="width:160px;border-radius:10px" aria-label="Gravação ${i + 1}"></video>
       <span style="font-size:13px;font-weight:700">Gravação ${i + 1} · ${esc(c.hora)}</span>
@@ -178,6 +184,14 @@ export function montar(el) {
     pintarCamera();
   }
   function desligarCamera(repintar = true) { if (gravador) gravador.stop(); if (stream) stream.getTracks().forEach((t) => t.stop()); stream = null; gravador = null; if (repintar) pintarCamera(); }
+  function trocarModoCam(m) {
+    modoCam = m;
+    el.querySelectorAll('[data-c="modo-cam"]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.x === m));
+    $('#cam-libras', el).hidden = m !== 'libras';
+    $('#camera-box', el).hidden = m !== 'video';
+    if (m === 'video') camLibras.desligar(); else desligarCamera();
+  }
+  const escreverEla = () => { const t = $('#txt-ela', el); t.value = textoEla; };
   function alternarGravacao() {
     if (gravador) { gravador.stop(); return; }
     if (!window.MediaRecorder) { toast('Este navegador não grava vídeo.'); return; }
@@ -192,7 +206,7 @@ export function montar(el) {
   }
 
   el.addEventListener('input', (e) => {
-    if (e.target.id === 'txt-ela') textoEla = e.target.value;
+    if (e.target.id === 'txt-ela') { textoEla = e.target.value; if (!textoEla) porSinais = false; }
     if (e.target.id === 'txt-outro') textoOutro = e.target.value;
   });
   el.addEventListener('click', async (e) => {
@@ -201,8 +215,8 @@ export function montar(el) {
     if (c === 'frase') { textoEla = FRASES[+b.dataset.i]; $('#txt-ela', el).value = textoEla; $('#txt-ela', el).focus(); }
     if (c === 'mostrar' || c === 'mostrar-falar') {
       const t = textoEla.trim(); if (!t) { toast('Escreva ou escolha uma frase primeiro.'); return; }
-      adicionar('ela', t, c === 'mostrar-falar' ? 'mostrada e lida em voz alta' : 'mostrada na tela');
-      textoEla = ''; $('#txt-ela', el).value = '';
+      adicionar('ela', t, (porSinais ? 'sinais reconhecidos pela câmera e revisados, ' : '') + (c === 'mostrar-falar' ? 'mostrada e lida em voz alta' : 'mostrada na tela'));
+      textoEla = ''; porSinais = false; $('#txt-ela', el).value = '';
       mostrarEla(t, c === 'mostrar-falar');
     }
     if (c === 'enviar-outro') {
@@ -232,12 +246,18 @@ export function montar(el) {
       store.set((s) => { const r = s.relatorio || montarRelatorio(s); return { relatorio: Object.assign({}, r, { complemento: (r.complemento ? r.complemento + '\n\n' : '') + txt }) }; });
       toast('Conversa adicionada ao seu relatório, em “Informações complementares”.');
     }
+    if (c === 'modo-cam') trocarModoCam(b.dataset.x);
     if (c === 'cam-on') ligarCamera();
     if (c === 'cam-off') desligarCamera();
     if (c === 'gravar') alternarGravacao();
     if (c === 'apagar-clipe') { const i = +b.dataset.i; URL.revokeObjectURL(clipes[i].url); clipes.splice(i, 1); pintarCamera(); }
   });
 
+  camLibras = cameraLibras($('#cam-libras', el), {
+    modo: 'reconhecer', altura: 220,
+    aoSinal: (r) => { textoEla = juntarSinal(textoEla, r.texto); porSinais = true; escreverEla(); },
+    aoTrocar: (antigo, novo) => { textoEla = trocarUltimo(textoEla, antigo, novo); escreverEla(); },
+  });
   pintarUltima(); pintarHist(); pintarCamera(); pintarMic();
-  return () => { leitor.parar(); escuta && escuta.parar(); desligarCamera(false); el.querySelectorAll('video').forEach((v) => v.removeAttribute('src')); clipes.forEach((c) => URL.revokeObjectURL(c.url)); };
+  return () => { camLibras.destruir(); leitor.parar(); escuta && escuta.parar(); desligarCamera(false); el.querySelectorAll('video').forEach((v) => v.removeAttribute('src')); clipes.forEach((c) => URL.revokeObjectURL(c.url)); };
 }
