@@ -128,7 +128,7 @@ export function telaGrande({ texto, titulo = 'Mostrar para a outra pessoa', fala
     if (a === 'virar') { const on = el.classList.toggle('virada'); b.setAttribute('aria-pressed', on); }
     if (a === 'ouvir') { if (leitor.estado === 'pausado') leitor.continuar(); else if (leitor.estado === 'falando') leitor.repetir(); else leitor.falar(texto); }
     if (a === 'pausar') leitor.pausar();
-    if (a === 'libras') ativarVLibras();
+    if (a === 'libras') ativarVLibras().catch((e) => console.error(e));
   });
   document.addEventListener('keydown', tecla, true);
   document.body.appendChild(el);
@@ -153,7 +153,7 @@ document.addEventListener('click', (e) => {
   const g = e.target.closest('[data-g]'); if (!g) return;
   if (g.dataset.g === 'sair') saidaRapida();
   if (g.dataset.g === 'ajuda') ajudaAgora();
-  if (g.dataset.g === 'libras') ativarVLibras();
+  if (g.dataset.g === 'libras') ativarVLibras().catch((e) => console.error(e));
 });
 
 // ---------- Roteador ----------

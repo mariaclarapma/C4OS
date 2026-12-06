@@ -86,7 +86,7 @@ export function iniciarAcessibilidade({ ativarVLibras, vlibrasAtivo }) {
   }
   function atalhos() {
     const linha = (k, t) => `<li style="display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--cinza-2)"><span>${t}</span><kbd style="font-weight:800;white-space:nowrap">${k}</kbd></li>`;
-    dialogo({
+    void dialogo({
       titulo: 'Atalhos de teclado',
       html: `<ul style="list-style:none;margin:0;padding:0;font-size:15px">
         ${NOMES.map((n, i) => linha(`Alt + ${i + 1}`, `Ir para ${n}`)).join('')}
@@ -105,7 +105,7 @@ export function iniciarAcessibilidade({ ativarVLibras, vlibrasAtivo }) {
     if (a === 'mais') zoom(1);
     if (a === 'menos') zoom(-1);
     if (a === 'contraste') contraste();
-    if (a === 'libras') libras();
+    if (a === 'libras') libras().catch((e) => console.error(e));
     if (a === 'ler') lerAoTocar();
     if (a === 'parar') leitor.parar();
     if (a === 'atalhos') atalhos();
@@ -141,7 +141,7 @@ export function iniciarAcessibilidade({ ativarVLibras, vlibrasAtivo }) {
     else if (c === 'Minus' || c === 'NumpadSubtract') zoom(-1);
     else if (c === 'Digit0' || c === 'Numpad0') zoom(0);
     else if (c === 'KeyC') contraste();
-    else if (c === 'KeyL') libras();
+    else if (c === 'KeyL') libras().catch((e) => console.error(e));
     else if (c === 'KeyV' && vozDisponivel()) lerAoTocar();
     else if (c === 'KeyK') atalhos();
     else feito = false;

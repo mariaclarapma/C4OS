@@ -227,8 +227,8 @@ export function montar(el) {
       $('#ultima', el).scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
     if (c === 'limpar-outro') { porVoz = false; textoOutro = ''; $('#txt-outro', el).value = ''; }
-    if (c === 'mic') alternarMic();
-    if (c === 'libras') ativarVLibras();
+    if (c === 'mic') alternarMic().catch((e) => console.error(e));
+    if (c === 'libras') ativarVLibras().catch((e) => console.error(e));
     if (c === 'grande-ultima') { const u = [...H()].reverse().find((m) => m.quem === 'outro'); u && mostrarOutro(u.texto); }
     if (c === 'repetir') { const m = H().find((x) => x.id === id); if (m) m.quem === 'ela' ? mostrarEla(m.texto, true) : mostrarOutro(m.texto); }
     if (c === 'corrigir') { editandoId = id; pintarHist(); $(`#ed-${id}`, el)?.focus(); }
@@ -247,7 +247,7 @@ export function montar(el) {
       toast('Conversa adicionada ao seu relatório, em “Informações complementares”.');
     }
     if (c === 'modo-cam') trocarModoCam(b.dataset.x);
-    if (c === 'cam-on') ligarCamera();
+    if (c === 'cam-on') ligarCamera().catch((e) => console.error(e));
     if (c === 'cam-off') desligarCamera();
     if (c === 'gravar') alternarGravacao();
     if (c === 'apagar-clipe') { const i = +b.dataset.i; URL.revokeObjectURL(clipes[i].url); clipes.splice(i, 1); pintarCamera(); }

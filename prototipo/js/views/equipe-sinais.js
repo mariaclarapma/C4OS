@@ -121,7 +121,7 @@ export function montar(el) {
     if (testando) { testando = false; cam.trocarModo('gravar'); }
     gravando = { tipo, autor, validado: $('#validado', el).checked, feitos: 0 };
     pintar();
-    if (!cam.ligada()) cam.ligar();
+    if (!cam.ligada()) cam.ligar().catch((e) => console.error(e));
   }
 
   el.addEventListener('click', (e) => {
@@ -134,7 +134,7 @@ export function montar(el) {
       testando = !testando; gravando = null;
       if (testando && !baseTreinada()) toast('O modelo ainda não está treinado: grave mais exemplos.');
       cam.trocarModo(testando ? 'reconhecer' : 'gravar');
-      if (testando && !cam.ligada()) cam.ligar();
+      if (testando && !cam.ligada()) cam.ligar().catch((e) => console.error(e));
       pintar();
     }
     if (a === 'avaliar') {

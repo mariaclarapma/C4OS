@@ -321,7 +321,7 @@ export function montar(el, params) {
     }
     toast('Procurando sua localização…', 2500);
     navigator.geolocation.getCurrentPosition(
-      (p) => { if (!montado) return; pos = { lat: p.coords.latitude, lon: p.coords.longitude, rotulo: 'sua localização' }; sessionStorage.setItem('liva:pos', JSON.stringify(pos)); carregar(); },
+      (p) => { if (!montado) return; pos = { lat: p.coords.latitude, lon: p.coords.longitude, rotulo: 'sua localização' }; sessionStorage.setItem('liva:pos', JSON.stringify(pos)); carregar().catch((e) => console.error(e)); },
       (er) => {
         if (!montado) return;
         gpsErro = er.code === 1 ? 'A permissão de localização foi negada. Para liberar, toque no cadeado ao lado do endereço do site e permita “Localização”.'
@@ -346,10 +346,10 @@ export function montar(el, params) {
   el.addEventListener('click', (e) => {
     const b = e.target.closest('[data-m]'); if (!b) return;
     const m = b.dataset.m;
-    if (m === 'gps') usarGPS();
-    if (m === 'tentar') carregar();
+    if (m === 'gps') usarGPS().catch((e) => console.error(e));
+    if (m === 'tentar') carregar().catch((e) => console.error(e));
     if (m === 'sel') selecionar(b.dataset.id);
-    if (m === 'rota') tracarRota(b.dataset.id, b.dataset.modo);
+    if (m === 'rota') tracarRota(b.dataset.id, b.dataset.modo).catch((e) => console.error(e));
     if (m === 'preparar') {
       const l = locais.find((x) => x.id === b.dataset.id);
       store.set({ local: Object.assign({}, l, { tipoNome: TIPOS[l.tipo].nome, origem: { lat: pos.lat, lon: pos.lon } }) });
@@ -359,6 +359,6 @@ export function montar(el, params) {
 
   iniciarMapa();
   pintar();
-  if (pos) carregar();
+  if (pos) carregar().catch((e) => console.error(e));
   return () => { montado = false; if (mapa) { mapa.off(); mapa.remove(); mapa = null; } };
 }
