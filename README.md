@@ -2,7 +2,7 @@
 
 Atendimento digital para mulheres vítimas de violência digital: vazamento de imagens íntimas, deepfake, sextorsão e perseguição. A LIVA acolhe, explica em linguagem simples quais leis protegem a vítima e quais direitos ela tem, organiza as provas e encaminha para ajuda humana e para a Delegacia da Mulher.
 
-> **Status:** MVP de hackathon, em construção. Já existem a documentação, o projeto Next.js com as rotas de API e os workflows do n8n; as telas do app estão em andamento.
+> **Status:** MVP de hackathon, em construção. O protótipo navegável está publicado em https://mariaclarapma.github.io/LIVA/ (pasta [prototipo/](prototipo/)): ele usa perguntas fixas, sem IA, e guarda o caso no navegador sem cifra. Já existem também o projeto Next.js com as rotas de API e os workflows do n8n com o chat pelo Claude; as telas do app estão em andamento. O que já existe e o que falta está em [TECNOLOGIAS.md](TECNOLOGIAS.md), seção "Situação".
 
 ## Em caso de risco imediato
 
@@ -40,7 +40,7 @@ Atendimento digital para mulheres vítimas de violência digital: vazamento de i
 | Provas | Tesseract.js (OCR) e pdf-lib, no navegador |
 | Orquestração de IA | n8n self-hosted |
 | Modelo | Claude, da Anthropic (`claude-opus-5-5`), pela API: os termos comerciais não usam os dados para treino |
-| Acessibilidade | VLibras (só telas sem dados do caso), Whisper no aparelho (voz), axe-core |
+| Acessibilidade | VLibras (só telas sem dados do caso), voz (Whisper no aparelho ou reconhecimento do navegador: decisão em aberto), axe-core |
 | Infra | 1 VM com Docker Compose + Caddy (HTTPS) |
 
 Os detalhes, alternativas e riscos de cada escolha estão em [TECNOLOGIAS.md](TECNOLOGIAS.md).
