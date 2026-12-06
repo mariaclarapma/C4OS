@@ -2,9 +2,7 @@
 
 Atendimento digital para mulheres vítimas de violência digital: vazamento de imagens íntimas, deepfake, sextorsão e perseguição. A LIVA acolhe, explica em linguagem simples quais leis protegem a vítima e quais direitos ela tem, organiza as provas e encaminha para ajuda humana e para a Delegacia da Mulher.
 
-> **Status:** MVP de hackathon, em construção. O código ainda não foi iniciado; este repositório contém por enquanto a documentação técnica.
-
-> **Aviso:** a LIVA orienta e organiza. Ela não substitui advogada, Defensoria Pública nem polícia.
+> **Status:** MVP de hackathon, em construção. Já existem a documentação, o projeto Next.js com as rotas de API e os workflows do n8n; as telas do app estão em andamento.
 
 ## Em caso de risco imediato
 

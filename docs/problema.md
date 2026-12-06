@@ -1,6 +1,6 @@
 # O problema
 
-**Autora:** Larissa · texto da [issue #7](https://github.com/mariaclarapma/C4OS/issues/7) e dados da [issue #6](https://github.com/mariaclarapma/C4OS/issues/6), comentários de 05/12/2026
+**Autora:** Larissa · texto da [issue #7](https://github.com/mariaclarapma/LIVA/issues/7) e dados da [issue #6](https://github.com/mariaclarapma/LIVA/issues/6), comentários de 05/12/2026
 
 Conteúdo da página pública "O problema" (RF38) e números para o pitch.
 
