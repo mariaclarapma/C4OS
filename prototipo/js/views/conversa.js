@@ -3,7 +3,7 @@ import { esc, icone, toast, $ } from '../util.js';
 import { store } from '../store.js';
 import { montarRelatorio } from '../caso.js';
 import { Leitor, vozDisponivel, ouvir, reconhecimentoDisponivel, mensagemErroVoz } from '../fala.js';
-import { telaGrande, ativarVLibras } from '../app.js';
+import { telaGrande, traduzirLibras } from '../app.js';
 import { cameraLibras, juntarSinal, trocarUltimo } from '../libras/camera-libras.js';
 
 const FRASES = [
@@ -44,7 +44,7 @@ export function montar(el) {
           <li><span class="selo selo-parcial">Sinais cadastrados</span><span><strong>Libras para português pela câmera</strong>: reconhece, no próprio aparelho, os sinais que você ensinou em <a href="#/sinais">Meus sinais</a>, um por vez, e escreve a palavra. Não traduz frases livres em Libras. Confira o texto antes de mostrar.</span></li>
           <li><span class="selo selo-ok">Funciona</span><span><strong>Gravar vídeo</strong> dos seus sinais para mostrar depois a um intérprete. O vídeo fica só nesta tela.</span></li>
           <li><span class="selo selo-parcial">Com internet</span><span><strong>Microfone para texto</strong> (Chrome ou Edge). No Chrome, o áudio vai para um servidor do Google.</span></li>
-          <li><span class="selo selo-parcial">Com internet</span><span><strong>Português para Libras</strong> com o avatar do <strong>VLibras</strong>, serviço do governo federal. A tradução pode errar ou falhar.</span></li>
+          <li><span class="selo selo-parcial">Com internet</span><span><strong>Português para Libras automático</strong>: cada mensagem da atendente é enviada ao avatar do <strong>VLibras</strong>, serviço do governo federal, que sinaliza na hora. O texto vai para os servidores do VLibras. A tradução pode errar, principalmente com termos jurídicos.</span></li>
         </ul>
       </details>
     </section>
@@ -76,7 +76,7 @@ export function montar(el) {
 
       <section class="lado lado-outro" aria-labelledby="outro-t">
         <span class="quem" style="background:var(--roxo);color:#fff;align-self:flex-start">${icone('pessoas', { size: 16 })} <span id="outro-t">Atendente · fala português</span></span>
-        <p style="margin:0;font-size:15px;line-height:1.5">Para quem está atendendo: toque no microfone e fale devagar, ou digite. Ela lê a sua mensagem na tela e pode ver em Libras.</p>
+        <p style="margin:0;font-size:15px;line-height:1.5">Para quem está atendendo: toque no microfone e fale devagar, ou digite. Ela lê a sua mensagem na tela e vê a tradução em Libras pelo avatar.</p>
         <div id="mic-box"></div>
         <label for="txt-outro" class="rotulo">Mensagem para ela</label>
         <textarea id="txt-outro" class="campo" rows="3" placeholder="Fale no microfone ou digite aqui." style="font-size:18px"></textarea>
@@ -84,6 +84,7 @@ export function montar(el) {
           <button type="button" class="btn btn-lg btn-roxo" data-c="enviar-outro">${icone('enviar', { size: 18 })} Mostrar para ela</button>
           <button type="button" class="btn btn-contorno" data-c="limpar-outro">Apagar</button>
         </div>
+        <label style="display:flex;gap:8px;align-items:center;font-size:14px;font-weight:700;min-height:44px"><input type="checkbox" id="auto-libras" ${sessionStorage.getItem('liva:auto-libras') === 'nao' ? '' : 'checked'}> Traduzir para Libras automaticamente (avatar do VLibras)</label>
       </section>
     </div>
 
@@ -107,7 +108,7 @@ export function montar(el) {
       <p style="position:relative;margin:0;font-size:13px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--laranja-texto)">Última mensagem da outra pessoa · ${esc(ult.hora)}</p>
       <p class="vlibras-alvo" style="position:relative;margin:8px 0 0;font-size:clamp(24px,3vw,36px);font-weight:700;line-height:1.3;white-space:pre-wrap">${esc(ult.texto)}</p>
       <div class="controles" style="position:relative;margin-top:14px">
-        <button type="button" class="btn btn-laranja" data-c="libras">${icone('mao', { size: 16 })} Ver em Libras (VLibras)</button>
+        <button type="button" class="btn btn-laranja" data-c="libras">${icone('mao', { size: 16 })} Ver de novo em Libras</button>
         <button type="button" class="btn btn-contorno-claro" data-c="grande-ultima">${icone('tela', { size: 16 })} Tela grande</button>
       </div></div>` : '';
   }
@@ -124,6 +125,7 @@ export function montar(el) {
         : `<p class="txt">${esc(m.texto)}</p>
            <div class="controles">
              <button type="button" class="btn btn-sm btn-contorno" data-c="repetir" data-id="${m.id}">${icone('repetir', { size: 14 })} Repetir</button>
+             ${m.quem === 'outro' ? `<button type="button" class="btn btn-sm btn-contorno" data-c="libras-msg" data-id="${m.id}">${icone('mao', { size: 14 })} Em Libras</button>` : ''}
              <button type="button" class="btn btn-sm btn-contorno" data-c="corrigir" data-id="${m.id}">${icone('editar', { size: 14 })} Corrigir</button>
              <button type="button" class="btn btn-sm btn-link" data-c="excluir" data-id="${m.id}">Excluir</button>
            </div>`}
@@ -205,6 +207,7 @@ export function montar(el) {
     gravador.start(); pintarCamera();
   }
 
+  el.addEventListener('change', (e) => { if (e.target.id === 'auto-libras') sessionStorage.setItem('liva:auto-libras', e.target.checked ? 'sim' : 'nao'); });
   el.addEventListener('input', (e) => {
     if (e.target.id === 'txt-ela') { textoEla = e.target.value; if (!textoEla) porSinais = false; }
     if (e.target.id === 'txt-outro') textoOutro = e.target.value;
@@ -225,10 +228,12 @@ export function montar(el) {
       adicionar('outro', t, porVoz ? 'falada e transcrita' : 'digitada'); porVoz = false;
       textoOutro = ''; $('#txt-outro', el).value = '';
       $('#ultima', el).scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if ($('#auto-libras', el).checked) traduzirLibras(t).catch((e) => console.error(e));
     }
     if (c === 'limpar-outro') { porVoz = false; textoOutro = ''; $('#txt-outro', el).value = ''; }
     if (c === 'mic') alternarMic().catch((e) => console.error(e));
-    if (c === 'libras') ativarVLibras().catch((e) => console.error(e));
+    if (c === 'libras') { const u = [...H()].reverse().find((m) => m.quem === 'outro'); if (u) traduzirLibras(u.texto).catch((e) => console.error(e)); }
+    if (c === 'libras-msg') { const m = H().find((x) => x.id === id); if (m) traduzirLibras(m.texto).catch((e) => console.error(e)); }
     if (c === 'grande-ultima') { const u = [...H()].reverse().find((m) => m.quem === 'outro'); u && mostrarOutro(u.texto); }
     if (c === 'repetir') { const m = H().find((x) => x.id === id); if (m) m.quem === 'ela' ? mostrarEla(m.texto, true) : mostrarOutro(m.texto); }
     if (c === 'corrigir') { editandoId = id; pintarHist(); $(`#ed-${id}`, el)?.focus(); }

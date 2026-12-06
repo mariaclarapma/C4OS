@@ -53,7 +53,7 @@ export function ajudaAgora() {
 // ---------- VLibras (serviço do governo federal, carregado só com consentimento) ----------
 let vlibrasPromessa = null;
 export function vlibrasAtivo() { return !!window.__livaVLibras; }
-export async function ativarVLibras() {
+export async function ativarVLibras({ silencioso = false } = {}) {
   if (vlibrasAtivo()) return true;
   if (!navigator.onLine) { toast('O VLibras precisa de internet. Sem conexão, use o texto.'); return false; }
   if (sessionStorage.getItem('liva:vlibras') !== 'sim') {
@@ -61,7 +61,7 @@ export async function ativarVLibras() {
       titulo: 'Ativar o tradutor de Libras (VLibras)',
       html: `<p style="margin:0">O VLibras é o tradutor oficial do governo federal, com um avatar que sinaliza em Libras.</p>
       <p style="margin:12px 0 0"><strong>O texto que você pedir para traduzir é enviado aos servidores do VLibras</strong>, e o serviço também usa uma ferramenta de estatísticas. A tradução automática pode errar ou falhar, principalmente com termos jurídicos.</p>
-      <p style="margin:12px 0 0">Depois de ativar: toque no botão azul do VLibras, na lateral da tela, e depois toque no texto que você quer ver em Libras.</p>`,
+      <p style="margin:12px 0 0">Depois de ativar, as mensagens de quem atende aparecem em Libras automaticamente. Você também pode abrir o VLibras pelo botão azul, na lateral da tela, e tocar em qualquer texto.</p>`,
       botoes: [{ valor: true, texto: 'Ativar VLibras', classe: 'btn-roxo' }, { valor: false, texto: 'Agora não', classe: 'btn-contorno' }],
     });
     if (!ok) return false;
@@ -81,9 +81,36 @@ export async function ativarVLibras() {
     });
   }
   const ok = await vlibrasPromessa;
-  toast(ok ? 'VLibras ativo. Toque no botão azul do VLibras e depois no texto.' : 'Não foi possível carregar o VLibras agora. O texto continua disponível.');
+  if (!ok || !silencioso) toast(ok ? 'VLibras ativo. Toque no botão azul do VLibras e depois no texto.' : 'Não foi possível carregar o VLibras agora. O texto continua disponível.');
   pintarCabecalho(); a11y && a11y.repintar();
   return ok;
+}
+
+// Com o VLibras aberto, ele captura todo toque na página para traduzir o texto tocado, e os
+// botões deixam de funcionar no primeiro toque. Marcamos os toques em controles com a mesma
+// marca que o VLibras usa para os próprios cliques (ele ignora esses): botões e campos funcionam
+// normalmente, e tocar num texto continua traduzindo. Se o VLibras mudar essa marca, os botões
+// voltam ao comportamento padrão dele (traduz e pede um segundo toque).
+const CONTROLES = 'button, a[href], input, textarea, select, label, summary, [role="button"], .a11y, .leaflet-container, .tela-grande .barra-tg';
+window.addEventListener('click', (e) => {
+  if (!window.__livaVLibras || !(e.target instanceof Element) || !e.target.closest(CONTROLES)) return;
+  try { Object.defineProperty(e, '__vlibrasSyntheticClick', { value: true }); } catch (err) { /* ignore */ }
+}, true);
+
+// Traduz um texto para Libras automaticamente: abre o VLibras e manda o texto para o avatar.
+// O texto vai para os servidores do VLibras (traducao2.vlibras.gov.br), com consentimento.
+const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+export async function traduzirLibras(texto) {
+  texto = String(texto || '').trim();
+  if (!texto) return false;
+  if (!(await ativarVLibras({ silencioso: true }))) return false;
+  try { window.VLibrasWidget && window.VLibrasWidget.open(); } catch (e) { /* loader antigo */ }
+  const t0 = Date.now();
+  while (!(window.plugin && window.plugin.translate) && Date.now() - t0 < 45000) await espera(300);
+  if (!(window.plugin && window.plugin.translate)) { toast('O VLibras não respondeu agora. A mensagem continua escrita na tela.'); return false; }
+  while (window.plugin.player && window.plugin.player.isLoaded === false && Date.now() - t0 < 60000) await espera(300);
+  try { await window.plugin.translate(texto.slice(0, 1000)); return true; }
+  catch (e) { toast('O VLibras não conseguiu traduzir agora. A mensagem continua escrita na tela.'); return false; }
 }
 
 // ---------- Tela grande (mostrar ao atendente) ----------
@@ -128,7 +155,7 @@ export function telaGrande({ texto, titulo = 'Mostrar para a outra pessoa', fala
     if (a === 'virar') { const on = el.classList.toggle('virada'); b.setAttribute('aria-pressed', on); }
     if (a === 'ouvir') { if (leitor.estado === 'pausado') leitor.continuar(); else if (leitor.estado === 'falando') leitor.repetir(); else leitor.falar(texto); }
     if (a === 'pausar') leitor.pausar();
-    if (a === 'libras') ativarVLibras().catch((e) => console.error(e));
+    if (a === 'libras') traduzirLibras(texto).catch((e) => console.error(e));
   });
   document.addEventListener('keydown', tecla, true);
   document.body.appendChild(el);
