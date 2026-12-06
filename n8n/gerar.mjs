@@ -3,7 +3,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { PADROES } from "../lib/gatilhos.ts";
 
-const src = (f) => readFileSync(new URL(`./src/${f}`, import.meta.url), "utf8");
+// \r\n vira \n: no Windows o git entrega os arquivos com CRLF
+const src = (f) => readFileSync(new URL(`./src/${f}`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
 export const codigo = (f) => src(f).replace("/*PADROES*/", JSON.stringify(PADROES, null, 2));
 
 const CRED = {
