@@ -1,6 +1,6 @@
 # Seus direitos
 
-**Conferido em:** 05/12/2026
+**Conferido em:** 06/12/2026
 
 > A LIVA orienta e organiza. Ela não substitui advogada, Defensoria Pública nem polícia.
 
@@ -55,9 +55,9 @@ Os prazos de 6 h e 24 h valem até a ANPD regulamentar o assunto. ([Decreto 12.9
 
 **O que é:** a Defensoria Pública pode representar você sem custo.
 
-**Lei:** a Defensoria Pública pode notificar a plataforma em seu nome. ([Decreto 12.976/2026, art. 7º, § 3º][dec])
-
-> **A conferir:** direito de acesso à Defensoria ou assistência judiciária gratuita na Lei Maria da Penha (art. 28). Ler no texto oficial antes de mostrar no app.
+**Lei:**
+- Em violência doméstica e familiar, a lei garante acesso à Defensoria Pública ou à assistência judiciária gratuita, na delegacia e na Justiça. ([Lei 11.340/2006, art. 28][lmp])
+- A Defensoria Pública pode notificar a plataforma em seu nome. ([Decreto 12.976/2026, art. 7º, § 3º][dec])
 
 **Como exercer:** procure a Defensoria Pública do seu estado.
 
@@ -79,12 +79,18 @@ Os prazos de 6 h e 24 h valem até a ANPD regulamentar o assunto. ([Decreto 12.9
 
 > **Atenção:** a LBI não tem um artigo que garanta, com essas palavras, intérprete de Libras em todo serviço público. Por isso o texto fala em "recursos de comunicação acessíveis, como a Libras".
 
+## 7. Falar com alguém agora
+
+- **190:** Polícia Militar, em caso de perigo imediato.
+- **Ligue 180:** Central de Atendimento à Mulher. Atende 24 horas, todos os dias, de graça. Também pelo WhatsApp (61) 9610-0180. ([Ministério das Mulheres][l180])
+- A plataforma deve mostrar o Ligue 180 no espaço onde você faz a notificação. ([Decreto 12.976/2026, art. 5º, § 1º][dec])
+
 ## Quando a vítima tem menos de 18 anos
 
 **O que muda:** o caminho é outro, e a imagem nunca deve ser guardada nem repassada.
 
 - **Não salve nem repasse a imagem.** Guardar ou repassar imagem de violência sexual contra criança ou adolescente é crime, mesmo para "provar". ([ECA, arts. 241-A e 241-B][eca])
-- **A plataforma deve tirar do ar sem ordem judicial** assim que a vítima ou seus responsáveis avisarem. ([ECA Digital, Lei 15.211/2025, art. 29][l15211])
+- **A plataforma deve tirar do ar sem ordem judicial** assim que for avisada pela vítima, por quem a representa, pelo Ministério Público ou por entidades de defesa de crianças e adolescentes. ([ECA Digital, Lei 15.211/2025, art. 29][l15211])
 - As plataformas também devem remover e comunicar às autoridades conteúdo de aparente exploração ou abuso sexual. ([Lei 15.211/2025, art. 27][l15211])
 - **Procure:** Take It Down, Conselho Tutelar, Disque 100 e SaferNet (RN06).
 
@@ -95,3 +101,4 @@ Os prazos de 6 h e 24 h valem até a ANPD regulamentar o assunto. ([Decreto 12.9
 [lbi]: https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2015/lei/l13146.htm
 [l15211]: https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/L15211.htm
 [eca]: https://www.planalto.gov.br/ccivil_03/leis/l8069.htm
+[l180]: https://www.gov.br/mulheres/pt-br/ligue180
