@@ -1,6 +1,6 @@
 # LIVA — Documento técnico de tecnologias do MVP
 
-Versão de 5 de dezembro de 2026. Versão editável: [documento no Claude](https://claude.ai/artifact/DnBCboyXHDRCcXDvVv8LCH).
+Versão de 6 de dezembro de 2026. Versão editável: [documento no Claude](https://claude.ai/artifact/DnBCboyXHDRCcXDvVv8LCH).
 
 ## Resumo da stack
 
@@ -22,6 +22,17 @@ Três critérios guiaram cada escolha, nesta ordem: privacidade da vítima, aces
 | Libras | VLibras (widget gov.br), **só nas telas sem dados do caso** | Exigência da LBI, gratuito. *Mudou porque o widget envia o texto selecionado a servidores do governo e dados de uso ao PostHog (EUA); ver "Mudanças após a pesquisa de acessibilidade"* | Vídeos gravados em Libras (RF48), que também funcionam offline |
 | Voz | **Whisper no aparelho** (WASM), com o texto editável antes de enviar | O áudio nunca sai do celular. *Mudou porque o reconhecimento do Chrome Android só funciona enviando o áudio a um servidor* | Web Speech API do Chrome com consentimento próprio (plano B, só com dados de teste) |
 | Infra | 1 VM + Docker Compose + Caddy (HTTPS) | Sobe em uma tarde, um lugar só para auditar | Vercel para o front + VM para o n8n |
+
+## Situação em 6 de dezembro de 2026
+
+Este documento descreve o app planejado. Hoje existem duas peças, e nem tudo o que está acima já foi feito.
+
+| Peça | O que já existe | O que ainda falta |
+| --- | --- | --- |
+| Protótipo navegável ([prototipo/](prototipo/)), publicado em https://mariaclarapma.github.io/LIVA/ | HTML e JavaScript sem build. Chat com perguntas fixas e gatilhos de risco (os mesmos de `lib/gatilhos.ts`), relatório com SHA-256 de cada arquivo, mapa de atendimento (OpenStreetMap), VLibras, Libras pela câmera (MediaPipe), leitura em voz alta e fala para texto | Não usa o Claude nem o n8n. Guarda o caso no `localStorage`, **sem cifra** (os requisitos pedem IndexedDB cifrado, RNF02). A fala para texto usa o reconhecimento do navegador (`SpeechRecognition`), e não o Whisper; pede consentimento quando o áudio sai do aparelho. Sem OCR. O PDF sai pela impressão do navegador, não pelo pdf-lib |
+| App Next.js (raiz do repositório) + n8n | Rotas de API que anonimizam o texto e repassam ao n8n; os 4 workflows do n8n, com o chat pelo Claude | As telas do app; o Next.js no `docker-compose.yml` |
+
+**Voz: decisão ainda divergente.** Este documento escolhe o Whisper no aparelho como padrão (ver "Acessibilidade"). Os [requisitos](docs/requisitos.md) deixam o Whisper fora do MVP, e o protótipo usa o reconhecimento do navegador com consentimento, que envia o áudio ao servidor do navegador. A equipe precisa decidir qual dos dois vale para a demo.
 
 ## Arquitetura
 
@@ -102,7 +113,7 @@ A triagem nunca depende só do modelo: regras fixas detectam os gatilhos, uma á
 
 1. **Regras por palavra-chave (no app e no n8n).** Uma lista de expressões para cada gatilho da RN04 (ameaça, menor, suicídio, prazo, agressor com acesso). Roda no navegador antes de qualquer chamada, então a tela de ajuda abre mesmo sem rede. Na dúvida, escala.
 2. **Árvore de perguntas fixas (RNF16).** Um JSON versionado com as perguntas, as opções e o tipo e a gravidade que cada caminho dá. É o primeiro item a implementar: a demo funciona inteira só com ela.
-3. **Claude via n8n.** Melhora o acolhimento, entende relatos livres e escreve o resumo. Se a chamada falhar ou demorar mais de 8 s, o app volta para a árvore.
+3. **Claude via n8n.** Melhora o acolhimento, entende relatos livres e escreve o resumo. Se a chamada falhar ou demorar mais de 20 s, o app volta para a árvore. São 20 s no nó HTTP do n8n que chama o Claude e 20 s na rota do Next.js que chama o n8n (`lib/n8n.ts`).
 
 **n8n.** Self-hosted em Docker. Os nós usados já existem no n8n: Webhook, Code, HTTP Request (para a API da Anthropic) e Respond to Webhook. O workflow de chat devolve sempre o mesmo JSON: `resposta`, `tipos`, `gravidade`, `escalar` e `fontes`.
 

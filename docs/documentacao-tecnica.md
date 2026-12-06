@@ -169,10 +169,12 @@ O MVP é viável em poucos dias porque usa ferramentas prontas (Next.js, n8n, VL
 | Funcionalidade | Na demo | Versão real |
 | --- | --- | --- |
 | Acolhimento, direitos, plano de ação | Funcionando com base jurídica curada | Base revisada por advogada parceira e atualizada periodicamente |
-| Relatório de provas | Funcionando no aparelho | Igual, com validação por delegacias parceiras |
+| Chat de acolhimento | No protótipo publicado, perguntas fixas, sem IA. O chat com o Claude está pronto no n8n, mas ainda não tem tela | Chat com o Claude na tela do app, com as perguntas fixas como reserva se a IA falhar |
+| Relatório de provas | Funcionando no aparelho, com SHA-256 de cada arquivo e PDF pela impressão do navegador | Igual, com validação por delegacias parceiras |
+| Dados do caso no celular | No protótipo, guardados no navegador sem cifra | Guardados cifrados (IndexedDB + AES-GCM) |
 | Envio à Delegacia da Mulher | API simulada com protocolo fictício | Convênio com a Polícia Civil de um estado piloto; até lá, ficha pré-preenchida no canal oficial |
 | Atendimento humano | Tela de encaminhamento | Acordo com SaferNet ou ONGs de atendimento |
-| Busca de DEAM | Lista fixa das capitais | Base oficial com localização opcional |
+| Busca de DEAM | Mapa com DEAMs, delegacias, Defensorias e centros de referência do OpenStreetMap, busca por cidade, endereço ou CEP e rota no mapa | Base oficial, já que o OpenStreetMap pode ter locais faltando ou desatualizados |
 
 ### Riscos e mitigações
 

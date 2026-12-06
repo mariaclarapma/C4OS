@@ -1,6 +1,7 @@
 # Servidor da demo da LIVA: n8n + Caddy (HTTPS).
 # Subir: copie .env.example para .env, ajuste os valores e rode `docker compose up -d`.
-# O Next.js entra aqui quando o app existir (issue #22).
+# O Next.js ainda não está aqui. Para testar no computador, rode `npm run dev` na raiz
+# e aponte N8N_URL no .env para http://localhost:5678/webhook.
 
 services:
   n8n:
