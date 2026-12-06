@@ -81,16 +81,58 @@ export function parseRenda(t) {
   return t;
 }
 
-const DETECTA_CRISE = /(me matar|suicid|tirar minha vida|não aguento mais|nao aguento mais|quero morrer)/;
-const DETECTA_PERIGO = /(vai me matar|está na minha porta|esta na minha porta|me bater|está aqui agora|esta aqui agora)/;
-export const gatilho = (t) => { const s = t.toLowerCase(); return DETECTA_CRISE.test(s) ? 'crise' : DETECTA_PERIGO.test(s) ? 'perigo' : null; };
+// Gatilhos de escalonamento (RN04): cópia de lib/gatilhos.ts, que o app e o n8n usam.
+// O teste lib/gatilhos.test.ts confere que as duas listas são iguais.
+export const PADROES = {
+  ameaca: [
+    '\\b(vai|vou|vamos|quer) (te |me )?(matar|machucar|bater|agredir|espancar|pegar)\\b',
+    '\\bacabar com (voce|sua vida)\\b',
+    '\\bquebrar (sua|tua|minha) cara\\b',
+    '\\bameac\\w* (me |te )?(bater|matar|machucar|agredir)\\b',
+    '\\b(tem|tenho|com) (uma )?arma\\b',
+  ],
+  acesso: [
+    '\\bsabe onde (eu )?(moro|trabalho|estudo)\\b',
+    '\\b(moramos|mora comigo|morando) juntos?\\b|\\bmora comigo\\b',
+    '\\bapareceu (no meu|na minha|aqui)\\b',
+    '\\bme (seguiu|segue|seguindo) ate\\b',
+    '\\btem a chave\\b',
+  ],
+  menor: [
+    '\\bminha (filha|sobrinha|neta|irma mais nova)\\b',
+    '\\b(tenho|tem) (1[0-7]|[1-9]) anos\\b',
+    '\\bmenor de idade\\b|\\bsou menor\\b',
+    '\\badolescente\\b',
+    '\\b(meu|minha) (filho|aluna|aluno)\\b',
+  ],
+  suicidio: [
+    '\\bquero morrer\\b|\\bnao quero mais viver\\b',
+    '\\b(vou|quero|penso em|pensei em|vontade de) me matar\\b',
+    '\\bacabar com tudo\\b',
+    '\\btirar (a )?minha (propria )?vida\\b',
+    '\\bsentido (em )?viver\\b|\\bnao aguento mais\\b',
+  ],
+  prazo: [
+    '\\bate (amanha|hoje|segunda|terca|quarta|quinta|sexta|sabado|domingo|meia noite|o fim do dia)\\b',
+    '\\b(em|ate|dentro de) \\d+ ?(h|horas?|dias?|minutos?)\\b',
+    '\\bprazo\\b',
+    '\\bsenao (eu )?(posto|publico|mando|espalho)\\b',
+  ],
+};
+const REGRAS = Object.entries(PADROES).map(([g, ps]) => [g, ps.map((p) => new RegExp(p))]);
+// 'crise': risco de suicídio (mostra o CVV). 'perigo': qualquer outro gatilho (mostra a ajuda).
+export const gatilho = (t) => {
+  const s = t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const achados = REGRAS.filter(([, rs]) => rs.some((r) => r.test(s))).map(([g]) => g);
+  return achados.includes('suicidio') ? 'crise' : achados.length ? 'perigo' : null;
+};
 
 export const tiposCurtos = (a) => (a.tipos || []).map((id) => (TIPOS.find((t) => t.id === id) || {}).curto).filter(Boolean);
 
 export function enquadramento(a) {
   const t = a.tipos || [], out = [];
   if (t.includes('vazamento')) out.push('Divulgar cena íntima sem consentimento: Código Penal, art. 218-C.');
-  if (t.includes('deepfake')) out.push('Montagem íntima falsa: Código Penal, art. 216-B, parágrafo único. Com uso de IA, a pena pode aumentar (Lei 15.123/2025).');
+  if (t.includes('deepfake')) out.push('Montagem íntima falsa: Código Penal, art. 216-B, parágrafo único. Se a montagem for usada para humilhar, controlar ou chantagear, também pode ser violência psicológica, com pena maior quando usa IA (Código Penal, art. 147-B, parágrafo único).');
   if (t.includes('sextorsao')) out.push('Chantagem por dinheiro ou imagens: pode ser extorsão (Código Penal, art. 158) ou outro crime, conforme o caso.');
   if (t.includes('perseguicao')) out.push('Perseguição, online ou presencial: Código Penal, art. 147-A.');
   if (!out.length) out.push('Violência contra a mulher na internet pode ser crime. Uma delegacia ou a Defensoria pode avaliar o seu caso.');

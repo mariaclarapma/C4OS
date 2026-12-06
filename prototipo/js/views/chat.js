@@ -71,12 +71,12 @@ export function montar(el) {
     if (key === 'renda' || key === 'dependentes') return [{ text: 'Obrigada. Isso fica só com você e serve para eu orientar sobre ajuda jurídica gratuita.' }];
     return [{ text: ACKS[C().q % ACKS.length] }];
   }
-  function responder(valor, exibir) {
+  function responder(valor, exibir, antes = []) {
     const key = q().key;
     userDiz(exibir);
     store.set((s) => ({ ans: Object.assign({}, s.ans, { [key]: valor }) }));
     rascunho = ''; multi = [];
-    proxima(reacoes(key, valor));
+    proxima(antes.concat(reacoes(key, valor)));
   }
   function proxima(pre) {
     const nq = C().q + 1;
@@ -105,17 +105,17 @@ export function montar(el) {
     pararEscuta();
     if (sinalAtual) { sinalAtual = null; pintarCard(); }
     const g = gatilho(text);
-    if (g) {
+    if (g === 'crise') {
       userDiz(text); rascunho = '';
-      botDiz(g === 'crise'
-        ? [{ kind: 'crise' }, { text: 'Estou aqui com você. Quando quiser, a gente continua.' }]
-        : [{ kind: 'ajuda' }, { text: 'Sua segurança vem primeiro. Se puder, procure ajuda agora. Eu espero você.' }]);
+      botDiz([{ kind: 'crise' }, { text: 'Estou aqui com você. Quando quiser, a gente continua.' }]);
       return;
     }
+    // Outros gatilhos (RN04): mostra a ajuda e guarda a resposta, sem travar a conversa
+    const ajuda = g ? [{ kind: 'ajuda' }, { text: 'Sua segurança vem primeiro. Se puder, procure ajuda agora. Se quiser, eu sigo com você.', forte: true }] : [];
     if (C().fase === 'fim') {
       userDiz(text); rascunho = '';
       store.set((s) => ({ extra: s.extra.concat([text]), relatorio: s.relatorio ? Object.assign({}, s.relatorio, { complemento: (s.relatorio.complemento ? s.relatorio.complemento + '\n' : '') + text }) : null }));
-      botDiz([{ text: 'Acrescentei isso ao seu relatório.' }]);
+      botDiz(ajuda.concat([{ text: 'Acrescentei isso ao seu relatório.' }]));
       return;
     }
     const key = q().key, low = text.toLowerCase();
@@ -126,7 +126,7 @@ export function montar(el) {
     if (key === 'arquivos') v = S().arquivos.length;
     if (key === 'renda') v = parseRenda(text);
     if (key === 'vulnerab') v = [text];
-    responder(v, text);
+    responder(v, text, ajuda);
   }
 
   // ---------- arquivos ----------

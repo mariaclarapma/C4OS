@@ -44,6 +44,14 @@ test("funciona com ou sem acento e em maiúsculas", () => {
   assert.deepEqual(detectarGatilhos("tenho até amanhã"), ["prazo"]);
 });
 
+test("o protótipo usa os mesmos gatilhos do app", async () => {
+  const caso = await import("../prototipo/js/caso.js");
+  assert.deepEqual(caso.PADROES, PADROES);
+  assert.equal(caso.gatilho("me mandou pedir Pix de 2 mil reais em 24 horas"), "perigo");
+  assert.equal(caso.gatilho("NÃO AGUENTO MAIS"), "crise");
+  assert.equal(caso.gatilho("Vazaram minhas fotos num grupo"), null);
+});
+
 test("mais de um gatilho na mesma frase", () => {
   assert.deepEqual(detectarGatilhos("Ele sabe onde eu moro e disse que vai me matar até amanhã"), ["ameaca", "acesso", "prazo"]);
 });
